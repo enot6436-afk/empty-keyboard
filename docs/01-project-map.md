@@ -9,7 +9,7 @@
 | IME-сервис | `com.example.emptykeyboard/.EmptyKeyboardService` |
 | Язык | Kotlin, UI — обычные View (не Compose) |
 | minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
-| Версия | versionCode 1, versionName 1.0 |
+| Версия | versionCode 3, versionName 1.2 |
 | ABI | `arm64-v8a`, `armeabi-v7a` (x86_64 нет — эмулятор видит только debug) |
 | Git | [enot6436-afk/empty-keyboard](https://github.com/enot6436-afk/empty-keyboard) |
 | Подпись | `release.jks` + `keystore.properties` в корне (в git не попадают) |
@@ -79,7 +79,7 @@ python3 tools/compress_assets.py
 
 | Артефакт | Размер | Дата |
 | --- | --- | --- |
-| `app/build/outputs/apk/debug/app-debug.apk` | 43,7 МБ | 05.12.2026, 00:05 |
+| `app/build/outputs/apk/debug/app-debug.apk` | 43,1 МБ | 05.12.2026 |
 | `app/build/outputs/apk/release/app-release.apk` | см. `12-size.md` | — |
 
 Debug установлен на эмулятор и используется для проверок. Release без
