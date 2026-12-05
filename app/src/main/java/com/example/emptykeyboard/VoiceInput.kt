@@ -420,6 +420,9 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             startPulse(entry)
         }
         applyTheme()
+        // Панель записи выше строки подсказок: без пересчёта окно остаётся
+        // старой высоты и выталкивает нижний ряд клавиш за край экрана.
+        service.requestKeyboardWindowResize()
     }
 
     private fun hidePanel() {
@@ -434,6 +437,9 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             stopPulse(entry)
         }
         applyTheme()
+        // Строка подсказок снова обычной высоты: окно должно сжаться,
+        // иначе под клавиатурой останется пустая полоса.
+        service.requestKeyboardWindowResize()
     }
 
     /** Точка индикатора мигает, пока идёт запись. */

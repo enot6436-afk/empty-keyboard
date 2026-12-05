@@ -187,6 +187,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
 
     /** Закрывает все открытые панели: например, перед записью голоса. */
     fun closeAll() {
+        val wasOpen = isAnyOpen()
         mode = Mode.LIST
         for (entry in entries) {
             hide(entry)
@@ -194,6 +195,9 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
         // Кнопка перекрашивается: закрытая панель не должна оставаться
         // акцентной, как открытая.
         applyTheme()
+        // Панель меняет высоту строки подсказок: без пересчёта окно остаётся
+        // высотой с открытую панель, и снизу появляется пустая полоса.
+        if (wasOpen) service.requestKeyboardWindowResize()
     }
 
     /**
@@ -207,6 +211,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
         for (entry in entries) {
             applyMode(entry)
         }
+        service.requestKeyboardWindowResize()
     }
 
     /**
@@ -266,6 +271,9 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
             applyMode(entry)
         }
         applyTheme()
+        // Список языков выше строки подсказок: просим окно подстроиться,
+        // иначе панель выталкивает нижние ряды клавиш за край экрана.
+        service.requestKeyboardWindowResize()
     }
 
     private fun hide(entry: PanelEntry) {
@@ -415,6 +423,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
         for (entry in entries) {
             applyMode(entry)
         }
+        service.requestKeyboardWindowResize()
         service.translationEngine.translate(
             target.text,
             source,
@@ -433,6 +442,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
                         for (entry in entries) {
                             applyMode(entry)
                         }
+                        service.requestKeyboardWindowResize()
                         showToast(
                             if (error is TranslationEngine.ModelMissingException) {
                                 service.getString(

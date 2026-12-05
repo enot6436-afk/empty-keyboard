@@ -166,6 +166,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
 
     /** Закрывает панель и возвращает подсказки на место. */
     fun closeAll() {
+        val wasOpen = isAnyOpen()
         requestId++
         mode = Mode.NO_TEXT
         variants = null
@@ -179,6 +180,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
             }
         }
         applyTheme()
+        if (wasOpen) service.requestKeyboardWindowResize()
     }
 
     /**
@@ -292,6 +294,9 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
                 Mode.RESULT -> renderResult(entry)
             }
         }
+        // Состав панели только что сменился: у режимов разная высота.
+        // Пересчитываем окно, иначе нижний ряд клавиш уезжает за край.
+        if (isAnyOpen()) service.requestKeyboardWindowResize()
     }
 
     /** Ключа нет: предлагаем открыть приложение. */

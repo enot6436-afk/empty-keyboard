@@ -26,8 +26,8 @@ android {
         applicationId = "com.example.emptykeyboard"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         // Только ARM: библиотеки перевода и TFLite весят десятки мегабайт,
         // а x86-варианты нужны лишь эмуляторам. В AAB они всё равно
