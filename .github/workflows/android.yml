@@ -22,8 +22,8 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest приходит с предустановленным Android SDK и принятыми
+      # лицензиями, поэтому отдельный setup-android не нужен.
 
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
