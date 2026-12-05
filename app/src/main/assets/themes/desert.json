@@ -1,0 +1,69 @@
+{
+  "id": "desert",
+  "name": "Пустыня",
+  "category": "Природа",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#3B2A1A",
+    "keyFill": "#5A4128",
+    "keyFillPressed": "#786148",
+    "specialFill": "#493420",
+    "digitFill": "#5A4128",
+    "text": "#FFF1DC",
+    "specialText": "#FFF1DC",
+    "accent": "#E9B872",
+    "suggestionBar": "#493420",
+    "suggestionText": "#FFF1DC",
+    "hint": "#E9B872",
+    "border": "#E9B872"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#3B2A1A"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 12,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#E9B872"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#E9B872",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#FFF1DC"
+  }
+}

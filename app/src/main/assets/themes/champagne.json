@@ -1,0 +1,69 @@
+{
+  "id": "champagne",
+  "name": "Шампань",
+  "category": "Премиум",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#1E1A16",
+    "keyFill": "#2E2820",
+    "keyFillPressed": "#524B40",
+    "specialFill": "#25201A",
+    "digitFill": "#2E2820",
+    "text": "#F7EBD4",
+    "specialText": "#F7EBD4",
+    "accent": "#E6C79C",
+    "suggestionBar": "#25201A",
+    "suggestionText": "#F7EBD4",
+    "hint": "#E6C79C",
+    "border": "#E6C79C"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#1E1A16"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 12,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#E6C79C"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#E6C79C",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#F7EBD4"
+  }
+}

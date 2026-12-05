@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!--
+        Сеть нужна только экрану «Сгенерировать фон» (WallpaperGeneratorActivity).
+        Клавиатура (EmptyKeyboardService) сетевого кода не содержит.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        Свежие скриншоты: чип с миниатюрой только что снятого экрана берётся
+        из системной галереи. Функция по умолчанию включена; без разрешения
+        не работает. На Android 13+ запрашивается READ_MEDIA_IMAGES
+        (на Android 14+ пользователь должен выбрать «Разрешить все», а не
+        «Выбранные фото и видео»), ниже — READ_EXTERNAL_STORAGE.
+    -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.EmptyKeyboard"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="s">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Экран запроса разрешения на микрофон: открывается с клавиатуры. -->
+            <intent-filter>
+                <action android:name="com.example.emptykeyboard.action.REQUEST_MIC_PERMISSION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Экран «Языки перевода»: открывается с клавиатуры. -->
+            <intent-filter>
+                <action android:name="com.example.emptykeyboard.action.OPEN_TRANSLATION_LANGUAGES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Настройка ответа на сообщение: открывается с клавиатуры. -->
+            <intent-filter>
+                <action android:name="com.example.emptykeyboard.action.OPEN_REPLY_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".EmptyKeyboardService"
+            android:exported="true"
+            android:label="@string/ime_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <!--
+            Временная копия свежего скриншота для вставки: по этому URI
+            картинку читает принимающее приложение (commitContent и буфер).
+        -->
+        <provider
+            android:name=".ScreenshotProvider"
+            android:authorities="${applicationId}.screenshots"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/screenshot_paths" />
+        </provider>
+
+        <activity
+            android:name=".ThemesActivity"
+            android:exported="false"
+            android:label="Темы" />
+
+        <!-- Единственный экран с сетью: генерация фона через ImageProvider. -->
+        <activity
+            android:name=".WallpaperGeneratorActivity"
+            android:exported="false"
+            android:label="Сгенерировать фон" />
+
+    </application>
+
+</manifest>

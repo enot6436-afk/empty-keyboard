@@ -1,0 +1,87 @@
+# Карта проекта
+
+## Главное
+
+| Параметр | Значение |
+| --- | --- |
+| Название | EmptyKeyboard (в интерфейсе — «Моя клавиатура») |
+| Пакет | `com.example.emptykeyboard` |
+| IME-сервис | `com.example.emptykeyboard/.EmptyKeyboardService` |
+| Язык | Kotlin, UI — обычные View (не Compose) |
+| minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
+| Версия | versionCode 1, versionName 1.0 |
+| ABI | `arm64-v8a`, `armeabi-v7a` (x86_64 нет — эмулятор видит только debug) |
+| Git | **репозитория нет** (см. `04-known-issues.md`) |
+| Подпись | `release.jks` + `keystore.properties` в корне (в git не попадают) |
+
+## Дерево
+
+```
+/home/void/keyboard/
+├── app/
+│   ├── build.gradle.kts          настройки модуля: SDK, ABI, R8, подпись
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── assets/           словари, n-граммы, нейросеть, темы
+│       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (71 файл)
+│       │   └── res/              строки, drawable, layout, values
+│       ├── test/                 14 JVM-тестов
+│       └── androidTest/          (пусто)
+├── lm/                           исходные словари и модели (29 МБ, в APK не входят)
+├── tools/                        python-скрипты сборки словарей и ассетов
+├── keyboard_backup8/             старая копия проекта (52 МБ) — не трогать
+├── ARCHITECTURE.md               подробная архитектура (105 КБ)
+├── README.md                     описание для пользователя
+├── build.gradle.kts, settings.gradle.kts, gradle.properties, gradlew
+├── local.properties              путь к Android SDK (не коммитится)
+├── keystore.properties + release.jks   ключ release-подписи
+└── docs/, journal/               эта документация
+```
+
+## Где что искать
+
+| Нужно | Смотреть |
+| --- | --- |
+| Точка входа IME, состояние клавиатуры | `EmptyKeyboardService.kt` |
+| Построение клавиш и рядов | `KeyboardViewBuilder.kt`, `KeyboardLayout.kt` |
+| Нажатия, долгие нажатия, свайпы | `KeyboardTouchHandler.kt`, `KeyGestures.kt`, `KeyPopup.kt` |
+| Ввод текста, Backspace, автозамена | `InputActions.kt` |
+| Подсказки: кандидаты и оценки | `SuggestionPipeline.kt`, `SuggestionEngine.kt` |
+| Словарь, n-граммы, нейросеть | `WordDictionary.kt`, `SuggestionEngine.kt`, `NeuralReranker.kt`, `AssetPack.kt` |
+| Тема, цвета, фоны, иконки | `KeyboardStyler.kt`, `KeyboardTheme.kt`, `ThemeStore.kt`, `Contrast.kt` |
+| Обои и генерация фона | `Wallpaper*.kt`, `ImageProvider.kt`, `OfflineWallpaperGenerator.kt` |
+| Верхняя панель и её кнопки | `KeyboardToolbar.kt`, `ClipboardPanel.kt`, `TranslationPanel.kt`, `VoiceInput.kt`, `ReplyPanel.kt` |
+| Экраны настроек | `MainActivity.kt`, `ThemesActivity.kt`, `ThemesTab.kt`, `WallpapersTab.kt`, `SnippetsTab.kt`, `WallpaperGeneratorActivity.kt` |
+| Строки интерфейса | `app/src/main/res/values/strings.xml` (353 строки) |
+| Все настройки (prefs) | ключи `PREF_*` в `KeyboardTypes.kt` + `Prefs.kt` |
+
+## Ассеты
+
+`app/src/main/assets` (9,3 МБ):
+
+| Файл | Что это |
+| --- | --- |
+| `dict_ru.bin.br`, `dict_en.bin.br` | словари частот, brotli |
+| `ngrams_ru.bin.br` | n-граммы русского корпуса |
+| `neural_ru.tflite.br` + `neural_ru.map.br` | нейросеть-переранжировщик и словарь эмбеддингов |
+| `themes/*.json` | 39 встроенных тем |
+| `ATTRIBUTION.md` | источники словарей и моделей |
+
+`lm/` — исходники, из которых собраны `.br` (в APK не попадают). Пересборка:
+
+```sh
+python3 tools/build_lm.py --langs ru --src /tmp/lmsrc --out lm --verify
+python3 tools/compress_assets.py
+```
+
+## Сборки
+
+| Артефакт | Размер | Дата |
+| --- | --- | --- |
+| `app/build/outputs/apk/debug/app-debug.apk` | 43,7 МБ | 05.12.2026, 00:05 |
+| `app/build/outputs/apk/release/app-release.apk` | 27,6 МБ | 05.12.2026, 00:06 |
+
+Debug установлен на эмулятор и используется для проверок. Release без
+x86_64 на эмулятор не ставится — это отдельное ограничение, см.
+`04-known-issues.md`.

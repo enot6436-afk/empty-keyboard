@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Светлая палитра приложения. Тёмная — в values-night/colors.xml. -->
+
+    <color name="app_background">#F6F4FA</color>
+    <color name="app_card">#FFFFFF</color>
+    <color name="app_card_stroke">#E7E2F0</color>
+    <color name="app_tile">#F1EEF7</color>
+    <color name="app_tile_icon_bg">#EAE5F3</color>
+
+    <color name="app_accent">#8A5A22</color>
+    <color name="app_accent_pressed">#734A1B</color>
+    <color name="app_accent_dim">#C8A878</color>
+    <color name="app_accent_soft">#F1E7D8</color>
+
+    <color name="app_text_primary">#1C1826</color>
+    <color name="app_text_secondary">#655E74</color>
+    <color name="app_text_disabled">#9E97AC</color>
+
+    <color name="app_success">#2F7D46</color>
+    <color name="app_switch_track_off">#D9D3E3</color>
+
+    <color name="app_danger">#B3261E</color>
+    <color name="app_danger_pressed">#8C1D18</color>
+    <color name="app_danger_text">#8C1D18</color>
+    <color name="app_on_danger">#FFFFFF</color>
+
+    <color name="app_on_accent">#FFFFFF</color>
+</resources>

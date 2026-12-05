@@ -1,0 +1,69 @@
+{
+  "id": "mint",
+  "name": "Мята",
+  "category": "Светлые",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#E6F5EF",
+    "keyFill": "#F6FFFB",
+    "keyFillPressed": "#CDDFD8",
+    "specialFill": "#EDFAF4",
+    "digitFill": "#F6FFFB",
+    "text": "#134E3A",
+    "specialText": "#134E3A",
+    "accent": "#10B981",
+    "suggestionBar": "#EDFAF4",
+    "suggestionText": "#134E3A",
+    "hint": "#134E3A",
+    "border": "#10B981"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#E6F5EF"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 12,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#134E3A"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#10B981",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#134E3A"
+  }
+}

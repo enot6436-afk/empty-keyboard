@@ -1,0 +1,31 @@
+# Ключ подписи release-сборки и его пароли — только на этом компьютере.
+release.jks
+keystore.properties
+*.jks
+*.keystore
+
+# Сборка
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+
+# Внутренние заметки и резервные копии
+backup/
+keyboard_backup8/
+memory/
+journal/
+prompts/
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE и система
+*.iml
+.idea/
+.vscode/
+.DS_Store
+captures/

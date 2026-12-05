@@ -1,0 +1,69 @@
+{
+  "id": "purple_night",
+  "name": "Фиолетовая ночь",
+  "category": "Тёмные",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#140F24",
+    "keyFill": "#231A3D",
+    "keyFillPressed": "#483F60",
+    "specialFill": "#1B142F",
+    "digitFill": "#231A3D",
+    "text": "#EFE8FF",
+    "specialText": "#EFE8FF",
+    "accent": "#A78BFA",
+    "suggestionBar": "#1B142F",
+    "suggestionText": "#EFE8FF",
+    "hint": "#A78BFA",
+    "border": "#A78BFA"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#140F24"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 14,
+    "gap": 3,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0.35,
+    "glassAlpha": 70,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#A78BFA"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#A78BFA",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#EFE8FF"
+  }
+}

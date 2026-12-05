@@ -1,0 +1,69 @@
+{
+  "id": "monochrome",
+  "name": "Монохром",
+  "category": "Минимализм",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#101010",
+    "keyFill": "#1C1C1C",
+    "keyFillPressed": "#424242",
+    "specialFill": "#151515",
+    "digitFill": "#1C1C1C",
+    "text": "#EDEDED",
+    "specialText": "#EDEDED",
+    "accent": "#FFFFFF",
+    "suggestionBar": "#151515",
+    "suggestionText": "#EDEDED",
+    "hint": "#FFFFFF",
+    "border": "#FFFFFF"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#101010"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 4,
+    "gap": 1,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "mono",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#FFFFFF"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#FFFFFF",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#EDEDED"
+  }
+}

@@ -1,0 +1,1295 @@
+package com.example.emptykeyboard
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
+import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.text.InputType
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.core.view.WindowCompat
+
+class EmptyKeyboardService : InputMethodService() {
+
+    internal enum class Language { RU, EN }
+    internal enum class Page { LETTERS, SYMBOLS_1, SYMBOLS_2 }
+
+    internal val styler: KeyboardStyler by lazy { KeyboardStyler(this) }
+    internal val keyPopup: KeyPopup by lazy { KeyPopup(this) }
+    internal val viewBuilder: KeyboardViewBuilder by lazy { KeyboardViewBuilder(this) }
+    internal val suggestionEngine: SuggestionEngine by lazy { SuggestionEngine(this) }
+    internal val inputActions: InputActions by lazy { InputActions(this) }
+    internal val touchHandler: KeyboardTouchHandler by lazy { KeyboardTouchHandler(this) }
+    internal val touchModel: TouchModel by lazy { TouchModel() }
+    internal val gestures: KeyGestures by lazy { KeyGestures(this) }
+    internal val clipboardHistory: ClipboardHistory by lazy { ClipboardHistory(this) }
+    internal val clipboardPanel: ClipboardPanel by lazy { ClipboardPanel(this) }
+    internal val toolbar: KeyboardToolbar by lazy { KeyboardToolbar(this) }
+    internal val recentScreenshots: RecentScreenshots by lazy { RecentScreenshots(this) }
+    internal val snippetExpander: SnippetExpander by lazy {
+        SnippetExpander(clipboard = { clipboardHistory.currentText() })
+    }
+    internal val snippetPanel: SnippetPanel by lazy { SnippetPanel(this) }
+    internal val voiceInput: VoiceInput by lazy { VoiceInput(this) }
+    internal val translationEngine: TranslationEngine by lazy { TranslationEngine(this) }
+    internal val translationPanel: TranslationPanel by lazy { TranslationPanel(this) }
+    internal val replyPanel: ReplyPanel by lazy { ReplyPanel(this) }
+    internal val keySounds: KeySounds by lazy { KeySounds(this) }
+    internal val swipeEngine: SwipeEngine by lazy { SwipeEngine(this) }
+    // Как и остальные компоненты — лениво: KeyFx сразу строит View, а View
+    // требует уже привязанный к сервису контекст. В конструкторе сервиса
+    // контекста ещё нет, eager-инициализация падает с NPE.
+    internal val keyFx: KeyFx by lazy { KeyFx(this) }
+
+    internal var keyboardTheme: KeyboardTheme = ThemeDefaults.fallback
+
+    /**
+     * Обои клавиатуры: настройки выбранных обоев.
+     *
+     * Читаются из приватной папки приложения: в сеть клавиатура не ходит.
+     */
+    @Volatile
+    internal var wallpaperSettings: WallpaperSettings? = null
+
+    /** Готовая картинка обоев: с затемнением и размытием. */
+    @Volatile
+    internal var wallpaperBitmap: Bitmap? = null
+
+    /** Средний цвет обоев: им подкрашивается текст на прозрачных клавишах. */
+    @Volatile
+    internal var wallpaperAverageColor: Int? = null
+
+    internal var language = Language.RU
+    internal var page = Page.LETTERS
+
+    internal var shiftOnce = false
+    internal var capsLock = false
+    internal var lastShiftPressTime = 0L
+
+    internal val keyEntries = mutableListOf<KeyEntry>()
+    internal val letterButtons = mutableListOf<Pair<Button, String>>()
+    internal val shiftButtons = mutableListOf<Button>()
+    internal val suggestionButtons = mutableListOf<Button>()
+    internal val suggestionRows = mutableListOf<LinearLayout>()
+    internal val clipboardButtons = mutableListOf<ImageView>()
+    internal val snippetButtons = mutableListOf<Button>()
+    internal val keyRowViews = mutableListOf<LinearLayout>()
+
+    /** ImageView иконок клавиш (глобус, Enter) по их кнопке. */
+    internal val keyIconViews = mutableMapOf<Button, ImageView>()
+
+    internal var lastBottomInsetPx = 0
+
+    /** Верх клавиатуры на экране: последний переданный системе contentTopInsets. */
+    internal var lastContentTopInsets = 0
+
+    /** Верх клавиатуры на экране: последний переданный системе visibleTopInsets. */
+    internal var lastVisibleTopInsets = 0
+
+    /** Режим касаний окна: последний переданный системе touchableInsets. */
+    internal var lastTouchableInsets = 0
+
+    /** Область касаний окна: последний переданный системе touchableRegion. */
+    internal var lastTouchableRegion = ""
+
+    internal var keyboardRoot: LinearLayout? = null
+    internal var ruLettersView: LinearLayout? = null
+    internal var enLettersView: LinearLayout? = null
+    internal var symbols1View: LinearLayout? = null
+    internal var symbols2View: LinearLayout? = null
+
+    internal val uiHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    internal var destroyed = false
+
+    internal var lastSpaceTapTime = 0L
+
+    internal lateinit var prefs: SharedPreferences
+    private lateinit var layoutRepository: KeyboardLayoutRepository
+    private var layoutBundle: LayoutBundle? = null
+    private var loadedLayoutStamp = -1L
+
+    private var vibrationEnabled = true
+    private var soundEnabled = true
+    internal var autocorrectEnabled = true
+
+    /** Режим «Отладка синхронности»: метки времени от касания и среднее в углу. */
+    @Volatile
+    internal var syncDebugEnabled = false
+
+    /** Показывать ли нецензурные слова в подсказках. */
+    internal var profanitySuggestionsEnabled = true
+
+    /** Переранжировать ли кандидатов n-грамм нейросетью. */
+    internal var neuralSuggestionsEnabled = true
+
+    /** Показывать ли подсказки. Выключено — клавиатура и не учится на вводе. */
+    internal var suggestionsEnabled = true
+
+    /**
+     * Показывать ли капсулу свежескопированного текста в строке подсказок.
+     *
+     * После копирования капсула стоит в строке подсказок вместо подсказок:
+     * пока не истечёт отведённое время или пока пользователь не напечатает
+     * символ.
+     */
+    internal var clipboardCapsuleEnabled = true
+
+    /** Сколько секунд капсула скопированного текста держится в строке. */
+    internal var clipboardCapsuleSeconds = ClipboardPanel.CAPSULE_DEFAULT_SECONDS
+
+    /**
+     * Показывать ли капсулу свежего скриншота в полосе вставки.
+     *
+     * По умолчанию включена: скриншоты не покидают устройство. Работает
+     * после выдачи разрешения на чтение галереи (его запрашивает
+     * MainActivity).
+     */
+    internal var recentScreenshotsEnabled = true
+
+    /** Сколько секунд капсула свежего скриншота держится в строке. */
+    internal var screenshotCapsuleSeconds = RecentScreenshots.CAPSULE_DEFAULT_SECONDS
+
+    /**
+     * Свайп-ввод: слово вводится путём пальца по буквам.
+     *
+     * Выключено — буква вводится при нажатии, как всегда.
+     */
+    internal var swipeTypingEnabled = false
+
+    /** След пальца при свайпе: линия цветом акцента. */
+    internal var swipeTrailEnabled = true
+
+    /** Клавиша-глобус слева от пробела: по умолчанию выключена. */
+    internal var globeKeyEnabled = false
+
+    /** Быстрый свайп по пробелу меняет язык: по умолчанию включён. */
+    internal var spaceSwipeLanguageEnabled = true
+
+    /**
+     * Символы вариантов на клавишах: мелкая подсказка в углу и панель
+     * вариантов при удержании. Выключено — удержание ничего не открывает.
+     */
+    internal var keySymbolsEnabled = true
+
+    /** Порог долгого нажатия: через сколько миллисекунд открываются варианты. */
+    internal var longPressDelayMs = DEFAULT_LONG_PRESS_DELAY_MS.toLong()
+
+    /** Подсказка о свайпе по пробелу сейчас показана на пробеле. */
+    internal var spaceSwipeHintVisible = false
+
+    /** Какая клавиатура построена сейчас: с глобусом или без. */
+    internal var builtGlobeKey: Boolean? = null
+
+    /**
+     * Считать ли выражения и переводить ли единицы.
+     *
+     * Результат вычисления встаёт первым в строке подсказок: набрано
+     * «25*4» — показан результат.
+     */
+    internal var calculatorEnabled = true
+
+    /**
+     * Вставлять ли «выражение=результат» вместо одного результата.
+     *
+     * Выключено: «25*4» превращается в «100». Включено: в «25*4=100».
+     */
+    internal var calculatorShowsExpression = false
+
+    /** Приватный режим: клавиатура ничего не запоминает и не учится. */
+    internal var incognitoMode = false
+
+    /**
+     * Учитывать ли приложение: по нему определяется, где пишет пользователь —
+     * в чате, в заметках, в поиске или в почте.
+     */
+    internal var appContextEnabled = true
+
+    /**
+     * Контекст текущего поля: приложение, тип поля и его подсказка.
+     *
+     * Обновляется при каждом показе клавиатуры и решает, какие подсказки
+     * показывать и в какой срез пользовательской модели учиться.
+     */
+    @Volatile
+    internal var currentInputContext: InputContext = InputContext.EMPTY
+
+    /** Стиль анимации нажатия, заданный в настройках. */
+    internal var animationStyle: String = KeyboardAnimationStyles.POPUP
+
+    /** Интенсивность эффекта по стилям, проценты 0–100. */
+    internal val fxIntensity = HashMap<String, Int>()
+
+    /** Цвет эффекта по стилям; 0 — акцент темы. */
+    internal val fxColor = HashMap<String, Int>()
+
+    /** Интенсивность эффекта стиля, проценты. */
+    internal fun fxIntensityOf(style: String): Int = fxIntensity[style] ?: DEFAULT_FX_INTENSITY
+
+    /** Цвет эффекта стиля: из настроек или акцент темы. */
+    internal fun fxColorFor(style: String): Int {
+        fxColor[style]?.takeIf { it != 0 }?.let { return it }
+        return keyboardTheme.accentColor
+    }
+
+    /** Служебный буфер: экранное положение клавиши для наложения эффектов. */
+    internal val keyFxLocation = IntArray(2)
+
+    /** Размер пузыря над буквой, заданный в настройках. */
+    internal var popupSize: String = KeyboardPopupSizes.MEDIUM
+
+    /** Включены ли анимированные обои. По умолчанию выключены. */
+    internal var animatedWallpaperEnabled = false
+
+    /** Вид анимированных обоев: градиент, снег, дождь или звёзды. */
+    internal var animatedWallpaperStyle: String = AnimatedWallpaperStyles.GRADIENT
+
+    /** Режим экономии батареи для анимированных обоев. */
+    internal var animatedWallpaperBatterySaver = false
+
+    /** Текущий живой фон: анимируется только пока окно клавиатуры на экране. */
+    internal var animatedWallpaperDrawable: AnimatedWallpaperDrawable? = null
+
+    /** Окно клавиатуры показано: анимация обоев и профили работают. */
+    private var keyboardWindowVisible = false
+
+    /** Проверка профилей «День»/«Ночь», пока клавиатура на экране. */
+    private val profileCheckRunnable = Runnable {
+        refreshProfileThemeIfNeeded()
+        scheduleProfileCheck()
+    }
+
+    /** Подсказка о свайпе по пробелу убирается по таймеру. */
+    private val hideSpaceHintRunnable = Runnable {
+        spaceSwipeHintVisible = false
+        styler.applySpaceCaptions()
+    }
+
+    private val fadeInterpolator = DecelerateInterpolator()
+
+    internal val suggestionBackgrounds = mutableListOf<Pair<Drawable, Drawable>>()
+
+    /** Ряды верхней панели: по одному на страницу. */
+    internal val toolbarRows = mutableListOf<LinearLayout>()
+
+    /**
+     * Верхняя панель спрятана: остаются одни подсказки.
+     *
+     * Состояние живёт в настройках, поэтому панель остаётся спрятанной и
+     * после перезапуска клавиатуры.
+     */
+    internal var toolbarCollapsed = false
+
+    internal val shiftActive: Boolean
+        get() = shiftOnce || capsLock
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = Prefs.of(this)
+        refreshRuntimeSettings()
+        layoutRepository = KeyboardLayoutRepository(this)
+        keyboardTheme = try { ThemeStore.current(this) } catch (t: Throwable) {
+            Log.e("KB", "apply failed", t)
+            ThemeDefaults.fallback
+        }
+        // Вибрация: vibrator и эффект нажатия готовятся один раз при старте.
+        // На каждом нажатии — ни getSystemService, ни проверок версий, ни
+        // создания объектов: только vib.vibrate(готовый эффект).
+        try {
+            val vib = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            if (vib != null && vib.hasVibrator()) {
+                vibrator = vib
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    pressVibration = VibrationEffect.createOneShot(
+                        KEY_VIBRATION_MS,
+                        VibrationEffect.DEFAULT_AMPLITUDE
+                    )
+                } else {
+                    legacyVibration = true
+                }
+            }
+        } catch (t: Throwable) {
+            Log.e("KB", "vibrator init failed", t)
+        }
+        try {
+            layoutBundle = layoutRepository.load()
+            loadedLayoutStamp = layoutRepository.lastModified()
+        } catch (t: Throwable) {
+            Log.e("KB", "layout load failed", t)
+            layoutBundle = LayoutBundle(KeyboardLayoutDefaults.all())
+        }
+        suggestionEngine.requestDictionaryLoad()
+        clipboardHistory.start()
+        // Голосовой ввод: какие языки распознаются без сети, узнаём заранее.
+        // Проверка идёт через сервис распознавания, поэтому она не должна
+        // задерживать показ клавиатуры.
+        uiHandler.post { VoiceRecognition.refresh(this) }
+        // Звуки: кеш синтезируется и грузится в SoundPool в фоне, ввод не ждёт.
+        keySounds.updateFromPrefs(prefs)
+        keySounds.preload()
+        // Смена стиля и настроек эффектов применяется сразу, без перепоказа.
+        prefs.registerOnSharedPreferenceChangeListener(fxPrefListener)
+    }
+
+    /**
+     * Слушатель настроек эффектов: стиль, интенсивность и цвет применяются
+     * в тот же момент, когда пользователь их меняет в приложении.
+     */
+    private val fxPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when {
+            key == PREF_ANIMATION_STYLE ->
+                animationStyle = prefs.getString(PREF_ANIMATION_STYLE, KeyboardAnimationStyles.POPUP)
+                    ?: KeyboardAnimationStyles.POPUP
+            key != null && key.startsWith(PREF_FX_INTENSITY_PREFIX) -> {
+                val style = key.removePrefix(PREF_FX_INTENSITY_PREFIX)
+                fxIntensity[style] = prefs.getInt(key, DEFAULT_FX_INTENSITY).coerceIn(0, 100)
+                // Фоны нажатия собираются заранее: сила свечения подсветки
+                // вшита в них, поэтому интенсивность пересобирает фоны.
+                if (style == KeyboardAnimationStyles.HIGHLIGHT) rebuildKeyBackgrounds()
+            }
+            key != null && key.startsWith(PREF_FX_COLOR_PREFIX) ->
+                fxColor[key.removePrefix(PREF_FX_COLOR_PREFIX)] = prefs.getInt(key, 0)
+        }
+    }
+
+    /** Пересборка фонов клавиш: новая интенсивность подсветки. */
+    private fun rebuildKeyBackgrounds() {
+        try {
+            for (entry in keyEntries) styler.refreshEntryBackgrounds(entry)
+        } catch (t: Throwable) {
+            Log.e("KB", "fx background rebuild failed", t)
+        }
+    }
+
+    override fun onCreateInputView(): View {
+        val view = keyboardRoot ?: viewBuilder.createKeyboardView().also { keyboardRoot = it }
+        ensureKeyboardRootHeight(view)
+        logLayoutState("onCreateInputView")
+        return view
+    }
+
+    /**
+     * Корень клавиатуры в окне метода ввода: ширина во всю окно, высота по
+     * содержимому.
+     *
+     * MATCH_PARENT по высоте растянул бы окно метода ввода на весь экран, а
+     * инсеты от такого окна считаются неверно. Система добавляет корень в
+     * окно сама с высотой по содержимому, но после любой пересборки
+     * раскладки высоту проверяем заново.
+     */
+    internal fun ensureKeyboardRootHeight(root: View) {
+        try {
+            val params = root.layoutParams ?: return
+            var changed = false
+            if (params.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                changed = true
+            }
+            // Система добавляет корень в свой FrameLayout без gravity и
+            // пересоздаёт LayoutParams. Прижимаем корень к низу окна: если
+            // окно не сжалось под короткую страницу, клавиатура останется
+            // внизу, а не уедет к верхнему краю.
+            if (params is android.widget.FrameLayout.LayoutParams &&
+                params.gravity != Gravity.BOTTOM
+            ) {
+                params.gravity = Gravity.BOTTOM
+                changed = true
+            }
+            if (changed) root.layoutParams = params
+        } catch (t: Throwable) {
+            Log.e("KB", "keyboard root height fix failed", t)
+        }
+    }
+
+    override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(editorInfo, restarting)
+        refreshRuntimeSettings()
+        applyInputContext(editorInfo)
+        // Действие Enter из поля: лог и иконка клавиши обновляются до
+        // оформления, чтобы иконка встала при первом же показе.
+        inputActions.updateEnterState(editorInfo)
+        try {
+            keyboardTheme = ThemeStore.current(this)
+            Log.d("THEME", "onStartInputView applying theme id=${keyboardTheme.id} name=${keyboardTheme.name}")
+            reloadLayoutsIfChanged()
+            // Обои читаются до оформления: прозрачность клавиш видна сразу,
+            // а картинка встаёт на место, когда она готова.
+            refreshWallpaper()
+            styler.applyThemeToKeyboard()
+        } catch (t: Throwable) {
+            Log.e("THEME", "apply failed", t)
+            keyboardTheme = ThemeDefaults.fallback
+            try { styler.applyThemeToKeyboard() } catch (_: Throwable) {}
+        }
+        try {
+            resetInteractionState()
+            keyPopup.popupBroken = false
+            applyPageVisibility()
+            touchHandler.updateShiftVisual()
+            refreshSpaceSwipeHint()
+            suggestionEngine.resetTraining()
+            // Клип мог появиться, пока сервиса не было на слуху: если слушатель
+            // буфера ничего не видел, читаем буфер сами — клавиатура, выбранная
+            // по умолчанию, доступ к нему имеет.
+            clipboardHistory.captureStartupClipIfNeeded()
+            clipboardPanel.onInputViewStarted()
+            suggestionEngine.updateSuggestions()
+            snippetPanel.refresh()
+            voiceInput.updateAvailability()
+            translationPanel.updateAvailability()
+            replyPanel.updateAvailability()
+        } catch (t: Throwable) {
+            Log.e("THEME", "apply failed", t)
+        }
+        startAnimatedWallpaper()
+        scheduleProfileCheck()
+        logLayoutState("onStartInputView")
+        // После раскладки видно настоящие высоты рядов и строки подсказок.
+        keyboardRoot?.post { logLayoutState("onStartInputView laid out") }
+        // И инсеты окна: после раскладки система посчитала их по рамке.
+        keyboardRoot?.post { logInsetsAfterLayout("onStartInputView") }
+    }
+
+    /**
+     * Инсеты окна клавиатуры.
+     *
+     * Система спрашивает, сколько места заняла клавиатура: по этому числу
+     * приложение под ней сжимается и не закрывается.
+     *
+     * Значения отдаются в координатах окна метода ввода, а не экрана: так их
+     * считает сама система (см. `InputMethodService.Insets`: «relative to the
+     * top edge of the input method window»). Экранные координаты здесь были
+     * ошибкой: система считала, что клавиатура закрывает весь экран, и
+     * touchable-регион окна оказывался пустым — нажатия уходили в
+     * приложение под клавиатурой, а поле ввода не поднималось над ней.
+     *
+     * `touchableInsets` и `touchableRegion` руками не трогаем: их считает
+     * `super` по рамке окна, иначе окно перестаёт получать касания.
+     */
+    override fun onComputeInsets(outInsets: InputMethodService.Insets) {
+        super.onComputeInsets(outInsets)
+        val top = keyboardTopInWindow()
+        outInsets.contentTopInsets = top
+        outInsets.visibleTopInsets = top
+        // Окно могло остаться выше содержимого. Тогда над клавиатурой
+        // прозрачная полоса, и касания в ней должны уходить в приложение,
+        // а не в пустую часть окна клавиатуры.
+        if (top > 0) {
+            val decor = getWindow()?.window?.decorView
+            if (decor != null && decor.width > 0 && decor.height > 0) {
+                outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
+                outInsets.touchableRegion.set(0, top, decor.width, decor.height)
+            }
+        }
+        lastContentTopInsets = top
+        lastVisibleTopInsets = top
+        lastTouchableInsets = outInsets.touchableInsets
+        lastTouchableRegion = outInsets.touchableRegion.bounds.toString()
+        Log.d(
+            "INSETS",
+            "onComputeInsets: contentTopInsets=$top visibleTopInsets=$top " +
+                "touchableInsets=${outInsets.touchableInsets} " +
+                "touchableRegion=${outInsets.touchableRegion.bounds} " +
+                "screen=${screenHeightPx()}px window=${imeWindowHeightPx()}px " +
+                "rootView.top=${keyboardRoot?.top} rootView.height=${keyboardRoot?.height}"
+        )
+    }
+
+    /**
+     * Клавиатура не переходит в полноэкранный режим.
+     *
+     * По умолчанию система в ландшафте растягивает окно метода ввода на весь
+     * экран: клавиатура уезжает наверх, а приложение под ней закрывается.
+     */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
+    /**
+     * Верх клавиатуры в координатах окна метода ввода.
+     *
+     * Это смещение корня внутри окна, а не его положение на экране: инсеты
+     * система читает от верхнего края окна. Пока корень не размещён, смещение
+     * нулевое — система переспросит инсеты позже.
+     */
+    private fun keyboardTopInWindow(): Int = keyboardRoot?.top ?: 0
+
+    /**
+     * Высота окна метода ввода: рамка, в которой живёт корневой вид.
+     *
+     * Нужна для диагностики инсетов: по ней видно, сколько места на экране
+     * заняла клавиатура.
+     */
+    internal fun imeWindowHeightPx(): Int = try {
+        getWindow()?.window?.decorView?.height ?: 0
+    } catch (_: Throwable) {
+        keyboardRoot?.height ?: 0
+    }
+
+    /**
+     * Состояние инсетов окна одной строкой: для логов и разбора на
+     * устройстве.
+     */
+    private fun insetsState(stage: String): String {
+        val root = keyboardRoot
+        return "$stage: contentTopInsets=$lastContentTopInsets " +
+            "visibleTopInsets=$lastVisibleTopInsets touchableInsets=$lastTouchableInsets " +
+            "touchableRegion=$lastTouchableRegion screen=${screenHeightPx()}px " +
+            "window=${imeWindowHeightPx()}px rootView.top=${root?.top} " +
+            "rootView.height=${root?.height}"
+    }
+
+    /**
+     * Инсеты после первой раскладки.
+     *
+     * Логируются один раз: к этому моменту корень уже размещён и система
+     * посчитала инсеты по его рамке.
+     */
+    private var insetsLoggedAfterLayout = false
+
+    /** Сколько раз ждали раскладку, прежде чем записать инсеты. */
+    private var insetsLayoutWaits = 0
+
+    private fun logInsetsAfterLayout(stage: String) {
+        if (insetsLoggedAfterLayout) return
+        val root = keyboardRoot ?: return
+        if (root.height <= 0 && insetsLayoutWaits < 5) {
+            insetsLayoutWaits++
+            root.postDelayed({ logInsetsAfterLayout(stage) }, INSETS_LAYOUT_WAIT_MS)
+            return
+        }
+        insetsLoggedAfterLayout = true
+        Log.d("INSETS", insetsState("after layout ($stage)"))
+    }
+
+    /**
+     * Высота экрана в пикселях: по ней считается потолок высоты клавиатуры.
+     */
+    /** Режим навигации: жесты (2), две или три кнопки. */
+    internal fun isGestureNavigation(): Boolean = try {
+        android.provider.Settings.Secure.getInt(
+            contentResolver,
+            "navigation_mode",
+            0
+        ) == 2
+    } catch (_: Throwable) {
+        false
+    }
+
+    internal fun screenHeightPx(): Int = try {
+        resources.displayMetrics.heightPixels
+    } catch (_: Throwable) {
+        0
+    }
+
+    /**
+     * Потолок высоты клавиатуры: доля экрана, которую могут занять ряды.
+     *
+     * Больше этой доли клавиатура не занимает никогда: иначе окно метода
+     * ввода растягивается на весь экран, а ряды уходят за его верхний край.
+     */
+    internal fun keyboardHeightBudgetPx(): Int {
+        val screen = screenHeightPx()
+        return if (screen <= 0) 0 else (screen * MAX_KEYBOARD_HEIGHT_RATIO).toInt()
+    }
+
+    /**
+     * Диагностика раскладки: размеры корня, рядов и строки подсказок.
+     *
+     * Нужна, когда клавиатура занимает не своё место: видно, какая высота
+     * досталась корню, сколько занимает каждый ряд, какая высота экрана и
+     * какие инсеты видит система.
+     */
+    internal fun logLayoutState(stage: String) {
+        try {
+            val root = keyboardRoot
+            val params = root?.layoutParams
+            val rows = keyRowViews.map { it.height }
+            val hints = suggestionRows.map { it.height }
+            Log.d(
+                "LAYOUT",
+                "$stage: root=${sizeName(params?.width)}x${sizeName(params?.height)} " +
+                    "measured=${root?.width}x${root?.height} screen=${screenHeightPx()}px " +
+                    "budget=${keyboardHeightBudgetPx()}px rows=$rows hints=$hints " +
+                    "bottomInset=${lastBottomInsetPx}px contentTopInsets=$lastContentTopInsets " +
+                    "visibleTopInsets=$lastVisibleTopInsets"
+            )
+            val loc = IntArray(2)
+            for (entry in keyEntries) {
+                if (!entry.spec.id.contains("page") && !entry.spec.id.contains("letters")) continue
+                entry.button.getLocationOnScreen(loc)
+                Log.d(
+                    "LAYOUT",
+                    "key ${entry.spec.id} shown=${entry.button.isShown} " +
+                        "x=${loc[0]} y=${loc[1]} w=${entry.button.width} h=${entry.button.height}"
+                )
+            }
+        } catch (t: Throwable) {
+            Log.e("LAYOUT", "$stage failed", t)
+        }
+    }
+
+    /** Имя размера в LayoutParams: MATCH_PARENT, WRAP_CONTENT или пиксели. */
+    private fun sizeName(size: Int?): String = when (size) {
+        null -> "?"
+        ViewGroup.LayoutParams.MATCH_PARENT -> "MATCH_PARENT"
+        ViewGroup.LayoutParams.WRAP_CONTENT -> "WRAP_CONTENT"
+        else -> "${size}px"
+    }
+
+    /**
+     * Обои клавиатуры: настройки и картинка.
+     *
+     * Настройки читаются из приватной папки приложения, картинка
+     * декодируется в фоне: пока она готовится, клавиатура показывает фон
+     * темы, а потом картинка встаёт на место.
+     */
+    private fun refreshWallpaper() {
+        val settings = try {
+            WallpaperStore.current(this)
+        } catch (t: Throwable) {
+            Log.e("WALLPAPER", "cannot read wallpaper settings", t)
+            null
+        }
+        wallpaperSettings = settings
+        if (settings == null) {
+            wallpaperBitmap = null
+            wallpaperAverageColor = null
+            return
+        }
+        val stamp = settings.id
+        WallpaperLoader.prepareAsync(this, settings) { bitmap ->
+            if (destroyed) return@prepareAsync
+            if (wallpaperSettings?.id != stamp) return@prepareAsync
+            wallpaperBitmap = bitmap
+            wallpaperAverageColor = bitmap?.let { WallpaperCache.averageColor(it) }
+            try {
+                styler.applyThemeToKeyboard()
+            } catch (t: Throwable) {
+                Log.e("WALLPAPER", "apply wallpaper failed", t)
+            }
+        }
+    }
+
+    /**
+     * Живой фон: установка, запуск и остановка.
+     *
+     * Кадры анимации идут только пока окно клавиатуры на экране. При смене
+     * темы или настроек старый фон останавливается и заменяется новым.
+     */
+    internal fun installAnimatedWallpaper(drawable: AnimatedWallpaperDrawable?) {
+        val current = animatedWallpaperDrawable
+        if (current === drawable) {
+            if (drawable != null && keyboardWindowVisible) drawable.start()
+            return
+        }
+        current?.stop()
+        animatedWallpaperDrawable = drawable
+        if (drawable != null && keyboardWindowVisible) drawable.start()
+    }
+
+    private fun startAnimatedWallpaper() {
+        if (!animatedWallpaperEnabled || !keyboardWindowVisible) return
+        animatedWallpaperDrawable?.start()
+    }
+
+    private fun stopAnimatedWallpaper() {
+        animatedWallpaperDrawable?.stop()
+    }
+
+    /** Плавное появление клавиатуры: только прозрачность, ввод не ждёт. */
+    private fun fadeInKeyboard() {
+        val root = keyboardRoot ?: return
+        try {
+            root.animate().cancel()
+            root.alpha = 0f
+            root.animate()
+                .alpha(1f)
+                .setDuration(KEYBOARD_FADE_MS)
+                .setInterpolator(fadeInterpolator)
+                .start()
+        } catch (t: Throwable) {
+            root.alpha = 1f
+            Log.e("KB", "keyboard fade-in failed", t)
+        }
+    }
+
+    /**
+     * Профили «День»/«Ночь»: пока клавиатура на экране, раз в минуту
+     * проверяем, не пора ли сменить тему по времени.
+     */
+    private fun scheduleProfileCheck() {
+        uiHandler.removeCallbacks(profileCheckRunnable)
+        if (!keyboardWindowVisible || destroyed) return
+        uiHandler.postDelayed(profileCheckRunnable, PROFILE_CHECK_INTERVAL_MS)
+    }
+
+    private fun cancelProfileCheck() {
+        uiHandler.removeCallbacks(profileCheckRunnable)
+    }
+
+    private fun refreshProfileThemeIfNeeded() {
+        if (!ThemeProfiles.isEnabled(this)) return
+        try {
+            val next = ThemeStore.current(this)
+            if (next.id == keyboardTheme.id) return
+            keyboardTheme = next
+            styler.applyThemeToKeyboard()
+            Log.d("THEME", "profile switched theme to ${next.id}")
+        } catch (t: Throwable) {
+            Log.e("THEME", "profile theme switch failed", t)
+        }
+    }
+
+    /**
+     * Определяет контекст ввода: приложение, тип поля и его подсказка.
+     *
+     * При смене приложения или типа поля контекст слов сбрасывается: фраза,
+     * начатая в чате, не продолжается в заметках, и в модель она не попадает
+     * дважды.
+     */
+    private fun applyInputContext(editorInfo: EditorInfo?) {
+        val previous = currentInputContext
+        val context = InputContextClassifier.context(
+            packageName = editorInfo?.packageName.orEmpty(),
+            inputType = editorInfo?.inputType ?: InputType.TYPE_NULL,
+            imeOptions = editorInfo?.imeOptions ?: 0,
+            hintText = editorInfo?.hintText?.toString().orEmpty(),
+            fieldName = editorInfo?.fieldName?.toString().orEmpty(),
+            useApp = appContextEnabled
+        )
+        currentInputContext = context
+        val appChanged = previous.packageName.isNotEmpty() &&
+            context.packageName.isNotEmpty() &&
+            previous.packageName != context.packageName
+        val typeChanged = previous.type != context.type
+        if (appChanged || typeChanged) {
+            suggestionEngine.resetTraining()
+            Log.i(
+                "KB",
+                "контекст ввода сменился: ${previous.type} -> ${context.type}, " +
+                    "приложение ${context.packageName}"
+            )
+        }
+    }
+
+private fun refreshRuntimeSettings() {
+        vibrationEnabled = prefs.getBoolean("vibration", true)
+        soundEnabled = prefs.getBoolean("sound", true)
+        syncDebugEnabled = prefs.getBoolean(PREF_SYNC_DEBUG, false)
+        autocorrectEnabled = prefs.getBoolean("autocorrect", true)
+        profanitySuggestionsEnabled = prefs.getBoolean(PREF_PROFANITY_SUGGESTIONS, true)
+        neuralSuggestionsEnabled = prefs.getBoolean(PREF_NEURAL_SUGGESTIONS, true)
+        suggestionsEnabled = prefs.getBoolean(PREF_SUGGESTIONS_ENABLED, true)
+        clipboardCapsuleEnabled = prefs.getBoolean(PREF_CLIPBOARD_CAPSULE, true)
+        clipboardCapsuleSeconds = prefs.getInt(
+            PREF_CLIPBOARD_CAPSULE_SECONDS,
+            ClipboardPanel.CAPSULE_DEFAULT_SECONDS
+        ).coerceIn(ClipboardPanel.CAPSULE_MIN_SECONDS, ClipboardPanel.CAPSULE_MAX_SECONDS)
+        recentScreenshotsEnabled = prefs.getBoolean(PREF_RECENT_SCREENSHOTS, true)
+        screenshotCapsuleSeconds = prefs.getInt(
+            PREF_SCREENSHOT_CAPSULE_SECONDS,
+            RecentScreenshots.CAPSULE_DEFAULT_SECONDS
+        ).coerceIn(RecentScreenshots.CAPSULE_MIN_SECONDS, RecentScreenshots.CAPSULE_MAX_SECONDS)
+        // Наблюдение за галереей включается только с разрешением и настройкой;
+        // без них функция целиком выключена.
+        recentScreenshots.updateObservation()
+        swipeTypingEnabled = prefs.getBoolean(PREF_SWIPE_TYPING, false)
+        swipeTrailEnabled = prefs.getBoolean(PREF_SWIPE_TRAIL, true)
+        globeKeyEnabled = prefs.getBoolean(PREF_GLOBE_KEY, false)
+        spaceSwipeLanguageEnabled = prefs.getBoolean(PREF_SPACE_SWIPE_LANGUAGE, true)
+        keySymbolsEnabled = prefs.getBoolean(PREF_KEY_SYMBOLS, true)
+        toolbarCollapsed = prefs.getBoolean(PREF_TOOLBAR_COLLAPSED, false)
+        longPressDelayMs = prefs.getInt(PREF_LONG_PRESS_DELAY, DEFAULT_LONG_PRESS_DELAY_MS)
+            .coerceIn(MIN_LONG_PRESS_DELAY_MS, MAX_LONG_PRESS_DELAY_MS).toLong()
+        calculatorEnabled = prefs.getBoolean(PREF_CALCULATOR_ENABLED, true)
+        calculatorShowsExpression = prefs.getString(
+            PREF_CALCULATOR_FORMAT,
+            CalculatorFormats.RESULT
+        ) == CalculatorFormats.EXPRESSION
+        incognitoMode = prefs.getBoolean(PREF_INCOGNITO, false)
+        appContextEnabled = prefs.getBoolean(PREF_APP_CONTEXT, true)
+        animationStyle = prefs.getString(PREF_ANIMATION_STYLE, KeyboardAnimationStyles.POPUP)
+            ?: KeyboardAnimationStyles.POPUP
+        popupSize = prefs.getString(PREF_POPUP_SIZE, KeyboardPopupSizes.MEDIUM)
+            ?: KeyboardPopupSizes.MEDIUM
+        fxIntensity.clear()
+        fxColor.clear()
+        for (style in KeyboardAnimationStyles.TUNABLE) {
+            fxIntensity[style] = prefs.getInt(fxIntensityKey(style), DEFAULT_FX_INTENSITY)
+                .coerceIn(0, 100)
+            fxColor[style] = prefs.getInt(fxColorKey(style), 0)
+        }
+        animatedWallpaperEnabled = prefs.getBoolean(PREF_ANIMATED_WALLPAPER, false)
+        animatedWallpaperStyle = AnimatedWallpaperStyles.normalize(
+            prefs.getString(PREF_ANIMATED_WALLPAPER_STYLE, AnimatedWallpaperStyles.GRADIENT)
+        )
+        animatedWallpaperBatterySaver = prefs.getBoolean(PREF_ANIMATED_BATTERY_SAVER, false)
+        keySounds.updateFromPrefs(prefs)
+        if (!syncDebugEnabled) touchHandler.syncDebug.setEnabled(false)
+        applyOrientation()
+    }
+
+    /**
+     * Ориентация экрана: модель попаданий своя для портрета и ландшафта.
+     *
+     * В ландшафте клавиатура устроена иначе, и палец попадает по клавишам
+     * иначе — поэтому у модели две отдельные статистики.
+     */
+    private fun applyOrientation() {
+        val landscape = resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+        if (touchModel.isLandscape() != landscape) {
+            touchModel.setLandscape(landscape)
+            touchHandler.invalidateGeometry()
+        }
+    }
+
+
+    private fun reloadLayoutsIfChanged() {
+        val stamp = layoutRepository.lastModified()
+        if (stamp == loadedLayoutStamp && keyboardRoot != null &&
+            builtGlobeKey == globeKeyEnabled
+        ) {
+            return
+        }
+        try {
+            layoutBundle = layoutRepository.load()
+            loadedLayoutStamp = layoutRepository.lastModified()
+        } catch (t: Throwable) {
+            Log.e("KB", "layout reload failed", t)
+            layoutBundle = LayoutBundle(KeyboardLayoutDefaults.all())
+        }
+        // Пересборка вида не должна ронять показ клавиатуры: если она не
+        // удалась, пробуем ещё раз (первый сбой мог оставить вид
+        // недособранным). Признак сборки меняется только после успеха,
+        // поэтому следующий показ тоже повторит попытку.
+        if (!rebuildKeyboardView()) {
+            Log.w("KB", "keyboard rebuild failed, retrying")
+            if (!rebuildKeyboardView()) {
+                Log.e("KB", "keyboard rebuild failed twice")
+            }
+        }
+    }
+
+    /** Собирает вид заново и ставит его в окно. Возвращает успех. */
+    private fun rebuildKeyboardView(): Boolean {
+        return try {
+            val newRoot = viewBuilder.createKeyboardView()
+            keyboardRoot = newRoot
+            setInputView(newRoot)
+            ensureKeyboardRootHeight(newRoot)
+            true
+        } catch (t: Throwable) {
+            Log.e("KB", "keyboard rebuild failed", t)
+            false
+        }
+    }
+
+    internal fun currentLayoutBundle(): LayoutBundle {
+        val existing = layoutBundle
+        if (existing != null) return existing
+        val loaded = try {
+            layoutRepository.load()
+        } catch (t: Throwable) {
+            Log.e("KB", "layout load failed", t)
+            LayoutBundle(KeyboardLayoutDefaults.all())
+        }
+        layoutBundle = loaded
+        loadedLayoutStamp = layoutRepository.lastModified()
+        return loaded
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        keyboardWindowVisible = true
+        startAnimatedWallpaper()
+        fadeInKeyboard()
+        scheduleProfileCheck()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        keyboardWindowVisible = false
+        stopAnimatedWallpaper()
+        cancelProfileCheck()
+        resetInteractionState()
+        voiceInput.stop()
+        translationPanel.closeAll()
+        replyPanel.closeAll()
+        suggestionEngine.invalidate()
+        super.onFinishInputView(finishingInput)
+    }
+
+    override fun onWindowHidden() {
+        keyboardWindowVisible = false
+        stopAnimatedWallpaper()
+        cancelProfileCheck()
+        resetInteractionState()
+        voiceInput.stop()
+        translationPanel.closeAll()
+        replyPanel.closeAll()
+        super.onWindowHidden()
+    }
+
+    override fun onDestroy() {
+        destroyed = true
+        keyboardWindowVisible = false
+        stopAnimatedWallpaper()
+        cancelProfileCheck()
+        suggestionEngine.invalidate()
+        uiHandler.removeCallbacksAndMessages(null)
+        gestures.dispose()
+        inputActions.dispose()
+        clipboardPanel.release()
+        recentScreenshots.release()
+        clipboardHistory.stop()
+        voiceInput.release()
+        translationPanel.reset()
+        replyPanel.release()
+        keySounds.release()
+        swipeEngine.shutdown()
+        resetInteractionState()
+        keyPopup.dropPopupWindow()
+        suggestionEngine.shutdown()
+        try {
+            prefs.unregisterOnSharedPreferenceChangeListener(fxPrefListener)
+        } catch (_: Throwable) {
+        }
+        super.onDestroy()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(
+            oldSelStart,
+            oldSelEnd,
+            newSelStart,
+            newSelEnd,
+            candidatesStart,
+            candidatesEnd
+        )
+        // Локальная копия текста сверяется с полем: если поле изменили мимо
+        // клавиатуры (курсор сдвинули, текст поправили), копия сбрасывается,
+        // и откат автозамены больше не срабатывает.
+        inputActions.syncLocalCopy()
+        suggestionEngine.updateSuggestions()
+        translationPanel.updateUndoState()
+    }
+
+    internal fun applyPageVisibility() {
+        val target = when (page) {
+            Page.LETTERS -> if (language == Language.RU) ruLettersView else enLettersView
+            Page.SYMBOLS_1 -> symbols1View
+            Page.SYMBOLS_2 -> symbols2View
+        }
+        for (view in listOf(ruLettersView, enLettersView, symbols1View, symbols2View)) {
+            view?.visibility = if (view === target) View.VISIBLE else View.GONE
+        }
+        val root = keyboardRoot
+        root?.minimumHeight = 0
+        root?.requestLayout()
+        // Высота страниц разная (у букв больше рядов): окно нужно
+        // пересчитать, иначе после ?123 остаётся пустая полоса снизу.
+        requestKeyboardWindowResize()
+    }
+
+    internal fun changePage(newPage: Page) {
+        page = newPage
+        applyPageVisibility()
+        touchHandler.updateShiftVisual()
+        touchHandler.invalidateGeometry()
+        suggestionEngine.updateSuggestions()
+        // Доп. пересчёт после смены страницы (?123/буквы): высота разная.
+        keyboardRoot?.post { requestKeyboardWindowResize() }
+    }
+
+    internal fun toggleLanguage() {
+        language = if (language == Language.RU) Language.EN else Language.RU
+        // Log.i, а не Log.d: строка остаётся в release, чтобы по журналу
+        // было видно, что глобус сработал, даже если подсказки упали.
+        Log.i("KB", "language switch: " + if (language == Language.RU) "RU" else "EN")
+        page = Page.LETTERS
+        shiftOnce = false
+        capsLock = false
+        applyPageVisibility()
+        touchHandler.updateShiftVisual()
+        touchHandler.invalidateGeometry()
+        touchModel.clearWord()
+        try {
+            suggestionEngine.updateSuggestions()
+        } catch (t: Throwable) {
+            // Смена языка уже состоялась: сбой подсказок не должен
+            // оставлять клавиатуру в подвешенном состоянии.
+            Log.e("KB", "suggestions after language switch failed", t)
+        }
+    }
+
+    private fun resetInteractionState() {
+        keyPopup.cancelScheduledDismiss()
+        keyPopup.dismissPopups()
+        touchHandler.cancelAllPointers()
+        touchHandler.clearSuggestionPointers()
+        touchHandler.invalidateGeometry()
+        touchModel.clearWord()
+        gestures.cancelLongPress()
+        gestures.cancelPageKeyLongPress()
+        inputActions.cancelBackspaceRepeat()
+        // Поле могло смениться: копия текста и откат автозамены больше не
+        // по адресу.
+        inputActions.resetFieldState()
+        keyPopup.activePopupKey = null
+        keyPopup.popupGestureActive = false
+        gestures.resetGestureState()
+        lastSpaceTapTime = 0L
+        touchHandler.resetAllKeyVisuals()
+        cancelSpaceSwipeHint()
+    }
+
+    /**
+     * Подсказка о свайпе по пробелу: показывается под подписью первые
+     * десять показов клавиатуры и убирается через три секунды.
+     *
+     * Счётчик показов лежит в настройках и растёт, только пока подсказка
+     * действительно показывается — то есть при включённом свайпе языка.
+     */
+    private fun refreshSpaceSwipeHint() {
+        uiHandler.removeCallbacks(hideSpaceHintRunnable)
+        spaceSwipeHintVisible = false
+        if (spaceSwipeLanguageEnabled && !destroyed) {
+            val shows = prefs.getInt(PREF_SPACE_SWIPE_HINT_SHOWS, 0)
+            if (shows < SPACE_SWIPE_HINT_MAX_SHOWS) {
+                prefs.edit().putInt(PREF_SPACE_SWIPE_HINT_SHOWS, shows + 1).apply()
+                spaceSwipeHintVisible = true
+                uiHandler.postDelayed(hideSpaceHintRunnable, SPACE_SWIPE_HINT_MS)
+            }
+        }
+        styler.applySpaceCaptions()
+    }
+
+    private fun cancelSpaceSwipeHint() {
+        uiHandler.removeCallbacks(hideSpaceHintRunnable)
+        spaceSwipeHintVisible = false
+    }
+
+    internal fun configureWindow() {
+        try {
+            val window = getWindow().window ?: return
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            window.setGravity(Gravity.BOTTOM)
+            window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+            window.addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+            styler.applyWindowBackground()
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * Пересчитывает высоту окна клавиатуры по содержимому.
+     *
+     * Панель буфера обмена выше строки подсказок. Когда она закрывается,
+     * вид перекладывается, но окно метода ввода остаётся прежней высоты:
+     * ряды клавиш прижимаются к верху, а снизу остаётся пустая полоса.
+     * Поэтому окну задаётся высота видимой страницы: у `?123` рядов меньше,
+     * у свёрнутой панели нет её строки. Высота считается из содержимого,
+     * а не берётся фиксированной — клавиши не растягиваются.
+     * Повторные вызовы после раскладки нужны, чтобы поймать окончательный
+     * размер содержимого.
+     */
+    internal fun requestKeyboardWindowResize() {
+        try {
+            val root = keyboardRoot ?: return
+
+            // Высота видимой страницы: у ?123 меньше рядов, у свёрнутой
+            // панели нет строки панели. Меряем именно её, чтобы окно не
+            // оставалось высотой от прошлой раскладки.
+            fun visibleContentHeightPx(): Int {
+                val width = (getWindow()?.window?.decorView?.width?.takeIf { it > 0 }
+                    ?: root.width.takeIf { it > 0 }
+                    ?: resources.displayMetrics.widthPixels)
+                val wSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+                val hSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                val visiblePage = when (page) {
+                    Page.LETTERS -> if (language == Language.RU) ruLettersView else enLettersView
+                    Page.SYMBOLS_1 -> symbols1View
+                    Page.SYMBOLS_2 -> symbols2View
+                }
+                if (visiblePage != null) {
+                    visiblePage.measure(wSpec, hSpec)
+                    return (visiblePage.measuredHeight + root.paddingTop + root.paddingBottom)
+                        .coerceAtLeast(1)
+                }
+                root.measure(wSpec, hSpec)
+                return root.measuredHeight.coerceAtLeast(1)
+            }
+
+            fun applyResize() {
+                if (destroyed) return
+                ensureKeyboardRootHeight(root)
+                root.minimumHeight = 0
+                root.requestLayout()
+                val window = getWindow()?.window ?: return
+                window.decorView.minimumHeight = 0
+
+                val desired = visibleContentHeightPx()
+                // Меняем и layout, и attributes: на части устройств IME-окно
+                // игнорирует только один из способов.
+                window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, desired)
+                val lp = window.attributes
+                lp.width = WindowManager.LayoutParams.MATCH_PARENT
+                lp.height = desired
+                lp.gravity = android.view.Gravity.BOTTOM
+                window.attributes = lp
+
+                root.invalidate()
+                window.decorView.requestLayout()
+            }
+
+            applyResize()
+            root.post {
+                try { applyResize() } catch (_: Throwable) {}
+                root.post {
+                    try { applyResize() } catch (_: Throwable) {}
+                }
+                uiHandler.postDelayed({ try { applyResize() } catch (_: Throwable) {} }, 60)
+                uiHandler.postDelayed({ try { applyResize() } catch (_: Throwable) {} }, 160)
+                uiHandler.postDelayed({ try { applyResize() } catch (_: Throwable) {} }, 320)
+            }
+        } catch (t: Throwable) {
+            Log.e("KB", "keyboard window resize failed", t)
+        }
+    }
+
+    internal fun getTextBeforeCursor(ic: InputConnection?, length: Int): String {
+        return try {
+            ic?.getTextBeforeCursor(length, 0)?.toString() ?: ""
+        } catch (t: Throwable) {
+            Log.e("KB", "getTextBeforeCursor failed", t)
+            ""
+        }
+    }
+
+    internal fun getTextAfterCursor(ic: InputConnection?, length: Int): String {
+        return try {
+            ic?.getTextAfterCursor(length, 0)?.toString() ?: ""
+        } catch (t: Throwable) {
+            Log.e("KB", "getTextAfterCursor failed", t)
+            ""
+        }
+    }
+
+    internal fun isSensitiveInput(): Boolean {
+        val inputType = currentInputEditorInfo?.inputType ?: return false
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return (inputClass == InputType.TYPE_CLASS_TEXT &&
+            (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) ||
+            (inputClass == InputType.TYPE_CLASS_NUMBER &&
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+    }
+
+    /** Вибрация нажатия: vibrator и эффект созданы один раз при старте. */
+    private var vibrator: Vibrator? = null
+    private var pressVibration: VibrationEffect? = null
+    private var legacyVibration = false
+
+    /** Вибрация нажатия: короткий отклик, готовый эффект без аллокаций. */
+    internal fun playVibration() {
+        try {
+            if (!vibrationEnabled) return
+            val vib = vibrator ?: return
+            val effect = pressVibration
+            if (effect != null) {
+                vib.vibrate(effect)
+            } else if (legacyVibration) {
+                @Suppress("DEPRECATION")
+                vib.vibrate(KEY_VIBRATION_MS)
+            }
+        } catch (t: Throwable) {
+            Log.e("KB", "vibration failed", t)
+        }
+    }
+
+    /** Только звук нажатия, без вибрации: вызывается после ввода символа. */
+    internal fun playKeySound(kind: KeySoundKind, letterKey: Boolean = true) {
+        if (!soundEnabled) return
+        keySounds.play(kind, letterKey)
+    }
+
+    /**
+     * Отклик нажатия: звук и вибрация. Звук играет своим набором (буква,
+     * пробел, Backspace, Enter) через SoundPool — сэмплы уже в пуле,
+     * вибрация своим готовым эффектом; ни то, ни другое ввод не блокирует.
+     */
+    internal fun playFeedback(
+        kind: KeySoundKind = KeySoundKind.LETTER,
+        letterKey: Boolean = true
+    ) {
+        playKeySound(kind, letterKey)
+        playVibration()
+    }
+
+    internal fun dp(value: Int): Int {
+        val dm = try { resources.displayMetrics } catch (_: Throwable) { null } ?: return value.coerceAtLeast(0)
+        return try {
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), dm).toInt().coerceAtLeast(0)
+        } catch (_: Throwable) { value.coerceAtLeast(0) }
+    }
+
+    /**
+     * Зазор между клавишами в пикселях. Рисуется внутри фона кнопки, а не внешним
+     * отступом: сама кнопка занимает всю ячейку, поэтому касание в зазоре тоже
+     * нажимает клавишу.
+     */
+    internal fun gapPx(): Int = dp(keyboardTheme.gap.toInt().coerceAtLeast(0))
+
+    private companion object {
+        /** Длительность плавного появления клавиатуры. */
+        const val KEYBOARD_FADE_MS = 120L
+
+        /** Какую долю экрана могут занимать ряды клавиатуры. */
+        const val MAX_KEYBOARD_HEIGHT_RATIO = 0.45f
+
+        /** Длительность вибрации нажатия, миллисекунды. */
+        const val KEY_VIBRATION_MS = 13L
+
+        /** Сколько ждать раскладку перед записью инсетов, миллисекунды. */
+        const val INSETS_LAYOUT_WAIT_MS = 100L
+
+        /** Как часто проверять профили «День»/«Ночь», пока клавиатура на экране. */
+        const val PROFILE_CHECK_INTERVAL_MS = 60_000L
+
+        /** Сколько показов клавиатуры подряд показывается подсказка о свайпе. */
+        const val SPACE_SWIPE_HINT_MAX_SHOWS = 10
+
+        /** Сколько держится подсказка о свайпе по пробелу, миллисекунды. */
+        const val SPACE_SWIPE_HINT_MS = 3000L
+    }
+}

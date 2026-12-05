@@ -1,0 +1,69 @@
+{
+  "id": "anime_pink",
+  "name": "Аниме-розовый",
+  "category": "Игровые",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#1B1027",
+    "keyFill": "#2D1B45",
+    "keyFillPressed": "#534065",
+    "specialFill": "#231534",
+    "digitFill": "#2D1B45",
+    "text": "#FFE9F7",
+    "specialText": "#FFE9F7",
+    "accent": "#FF8AD8",
+    "suggestionBar": "#231534",
+    "suggestionText": "#FFE9F7",
+    "hint": "#FF8AD8",
+    "border": "#FF8AD8"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#1B1027"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "circle",
+    "radius": 16,
+    "gap": 4,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#FF8AD8"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#FF8AD8",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#FFE9F7"
+  }
+}

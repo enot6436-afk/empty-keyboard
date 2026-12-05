@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sheet"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/sheet_key_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:text="@string/sheet_key_title"
+            style="@style/Widget.EmptyKeyboard.SheetTitle" />
+
+        <TextView
+            android:id="@+id/sheet_key_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/sheet_key_locked_note"
+            android:visibility="gone"
+            style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+        <LinearLayout
+            android:id="@+id/sheet_text_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/sheet_key_symbol"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <EditText
+                android:id="@+id/sheet_label"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:hint="@string/sheet_key_symbol_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/sheet_key_shift"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <EditText
+                android:id="@+id/sheet_shift"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:hint="@string/sheet_key_shift_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/sheet_key_long_press"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <EditText
+                android:id="@+id/sheet_long_press"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:hint="@string/sheet_key_long_press_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/sheet_key_output"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <EditText
+                android:id="@+id/sheet_output"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:hint="@string/sheet_key_output_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <CheckBox
+                android:id="@+id/sheet_hidden"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="@string/sheet_key_hide"
+                android:buttonTint="@color/app_accent"
+                style="@style/Widget.EmptyKeyboard.BodyText" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/sheet_key_colors"
+            style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/sheet_bg_color"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:hint="@string/sheet_key_bg_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <EditText
+                android:id="@+id/sheet_text_color"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:hint="@string/sheet_key_text_hint"
+                android:inputType="text"
+                android:singleLine="true"
+                style="@style/Widget.EmptyKeyboard.Input" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="72dp"
+                android:layout_height="wrap_content"
+                android:text="@string/sheet_key_font"
+                style="@style/Widget.EmptyKeyboard.BodyText" />
+
+            <SeekBar
+                android:id="@+id/sheet_font_seek"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="32"
+                style="@style/Widget.EmptyKeyboard.Slider" />
+
+            <TextView
+                android:id="@+id/sheet_font_value"
+                android:layout_width="40dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:text="18"
+                style="@style/Widget.EmptyKeyboard.ValueText" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="72dp"
+                android:layout_height="wrap_content"
+                android:text="@string/sheet_key_width"
+                style="@style/Widget.EmptyKeyboard.BodyText" />
+
+            <SeekBar
+                android:id="@+id/sheet_weight_seek"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="470"
+                style="@style/Widget.EmptyKeyboard.Slider" />
+
+            <TextView
+                android:id="@+id/sheet_weight_value"
+                android:layout_width="48dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:text="1.0"
+                style="@style/Widget.EmptyKeyboard.ValueText" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sheet_key_shape"
+            style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+        <Spinner
+            android:id="@+id/sheet_shape_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/app_accent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/sheet_apply"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="4dp"
+                android:singleLine="true"
+                android:text="@string/sheet_key_apply"
+                style="@style/Widget.EmptyKeyboard.Button.Primary" />
+
+            <Button
+                android:id="@+id/sheet_delete"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="4dp"
+                android:singleLine="true"
+                android:text="@string/sheet_key_delete"
+                style="@style/Widget.EmptyKeyboard.Button.Danger" />
+
+            <Button
+                android:id="@+id/sheet_close"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="4dp"
+                android:singleLine="true"
+                android:text="@string/sheet_key_close"
+                style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

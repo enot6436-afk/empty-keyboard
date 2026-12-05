@@ -1,0 +1,69 @@
+{
+  "id": "ruby",
+  "name": "Рубин",
+  "category": "Премиум",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#2A0510",
+    "keyFill": "#4F0B20",
+    "keyFillPressed": "#6F3245",
+    "specialFill": "#3B0817",
+    "digitFill": "#4F0B20",
+    "text": "#FFE6EC",
+    "specialText": "#FFE6EC",
+    "accent": "#FF3B6B",
+    "suggestionBar": "#3B0817",
+    "suggestionText": "#FFE6EC",
+    "hint": "#FF3B6B",
+    "border": "#FF3B6B"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#2A0510"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 12,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#FF3B6B"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#FF3B6B",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#FFE6EC"
+  }
+}

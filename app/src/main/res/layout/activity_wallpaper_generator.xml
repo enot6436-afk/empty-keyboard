@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/generator_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    style="@style/Widget.EmptyKeyboard.Screen">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        style="@style/Widget.EmptyKeyboard.Header">
+
+        <ImageButton
+            android:id="@+id/generator_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/settings_back"
+            android:src="@drawable/ic_arrow_back"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/generator_title"
+            style="@style/Widget.EmptyKeyboard.HeaderTitle" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/generator_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/app_background"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="28dp">
+
+            <TextView
+                android:id="@+id/generator_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_panel_card"
+                android:padding="12dp"
+                android:text="@string/generator_privacy"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="6dp"
+                android:text="@string/generator_prompt"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <EditText
+                android:id="@+id/generator_prompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="top|start"
+                android:hint="@string/generator_prompt_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="5"
+                android:minLines="3"
+                android:scrollbars="vertical"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="6dp"
+                android:text="@string/generator_style"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/generator_styles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    app:singleSelection="true" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/generator_source"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <RadioGroup
+                android:id="@+id/generator_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/generator_source_free"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="@color/app_accent"
+                    android:checked="true"
+                    android:text="@string/generator_source_free"
+                    android:textColor="@color/app_text_primary" />
+
+                <RadioButton
+                    android:id="@+id/generator_source_key"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="@color/app_accent"
+                    android:text="@string/generator_source_key"
+                    android:textColor="@color/app_text_primary" />
+
+                <RadioButton
+                    android:id="@+id/generator_source_offline"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:buttonTint="@color/app_accent"
+                    android:text="@string/generator_source_offline"
+                    android:textColor="@color/app_text_primary" />
+            </RadioGroup>
+
+            <EditText
+                android:id="@+id/generator_key"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:hint="@string/generator_key_hint"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:visibility="gone"
+                style="@style/Widget.EmptyKeyboard.Input" />
+
+            <TextView
+                android:id="@+id/generator_key_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/generator_key_note"
+                android:visibility="gone"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <LinearLayout
+                android:id="@+id/generator_offline_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="@string/generator_offline_pattern"
+                    style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/generator_offline_note"
+                    style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:scrollbars="none">
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/generator_patterns"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        app:singleSelection="true" />
+                </HorizontalScrollView>
+
+                <ImageView
+                    android:id="@+id/generator_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="190dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_panel_card"
+                    android:clipToOutline="true"
+                    android:contentDescription="@string/generator_preview"
+                    android:scaleType="centerCrop" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/generator_colors"
+                        style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                    <SeekBar
+                        android:id="@+id/generator_colors_seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:max="360"
+                        android:progress="0"
+                        style="@style/Widget.EmptyKeyboard.Slider" />
+
+                    <TextView
+                        android:id="@+id/generator_colors_value"
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:text="@string/generator_angle_zero"
+                        style="@style/Widget.EmptyKeyboard.ValueText" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/generator_angle"
+                        style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                    <SeekBar
+                        android:id="@+id/generator_angle_seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:max="360"
+                        android:progress="45"
+                        style="@style/Widget.EmptyKeyboard.Slider" />
+
+                    <TextView
+                        android:id="@+id/generator_angle_value"
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:text="@string/generator_angle_forty_five"
+                        style="@style/Widget.EmptyKeyboard.ValueText" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/generator_density"
+                        style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                    <SeekBar
+                        android:id="@+id/generator_density_seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="50"
+                        style="@style/Widget.EmptyKeyboard.Slider" />
+
+                    <TextView
+                        android:id="@+id/generator_density_value"
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:text="@string/generator_density_half"
+                        style="@style/Widget.EmptyKeyboard.ValueText" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="104dp"
+                        android:layout_height="wrap_content"
+                        android:text="@string/generator_grain"
+                        style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                    <SeekBar
+                        android:id="@+id/generator_grain_seek"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="25"
+                        style="@style/Widget.EmptyKeyboard.Slider" />
+
+                    <TextView
+                        android:id="@+id/generator_grain_value"
+                        android:layout_width="52dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:text="@string/generator_grain_quarter"
+                        style="@style/Widget.EmptyKeyboard.ValueText" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/generator_random"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/generator_random"
+                        style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="0dp" />
+
+                    <Button
+                        android:id="@+id/generator_single_color"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/generator_palette_single"
+                        style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/generator_generate"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/generator_generate"
+                style="@style/Widget.EmptyKeyboard.Button.Primary" />
+
+            <LinearLayout
+                android:id="@+id/generator_progress_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/generator_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/app_accent"
+                    android:progressTint="@color/app_accent" />
+
+                <TextView
+                    android:id="@+id/generator_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="2"
+                    android:text=""
+                    style="@style/Widget.EmptyKeyboard.SecondaryText" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/generator_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:text=""
+                android:visibility="gone"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/generator_variants"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <LinearLayout
+                android:id="@+id/generator_variants"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/generator_save"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:enabled="false"
+                android:text="@string/generator_save_wallpaper"
+                style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/generator_more"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:enabled="false"
+                    android:text="@string/generator_more"
+                    style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="0dp" />
+
+                <Button
+                    android:id="@+id/generator_apply"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1.5"
+                    android:enabled="false"
+                    android:text="@string/generator_make_theme"
+                    style="@style/Widget.EmptyKeyboard.Button.Primary" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/generator_save_note"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

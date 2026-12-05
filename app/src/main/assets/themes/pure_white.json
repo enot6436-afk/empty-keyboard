@@ -1,0 +1,69 @@
+{
+  "id": "pure_white",
+  "name": "Чистый белый",
+  "category": "Светлые",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#FFFFFF",
+    "keyFill": "#F1F3F5",
+    "keyFillPressed": "#C9CACC",
+    "specialFill": "#F9FAFA",
+    "digitFill": "#F1F3F5",
+    "text": "#111111",
+    "specialText": "#111111",
+    "accent": "#111827",
+    "suggestionBar": "#F9FAFA",
+    "suggestionText": "#111111",
+    "hint": "#111827",
+    "border": "#111827"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#FFFFFF"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 4,
+    "gap": 1,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#111827"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#111827",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#111111"
+  }
+}

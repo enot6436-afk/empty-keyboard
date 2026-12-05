@@ -1,0 +1,69 @@
+{
+  "id": "marble",
+  "name": "Мрамор",
+  "category": "Светлые",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#EDEDF0",
+    "keyFill": "#FFFFFF",
+    "keyFillPressed": "#D6D6D6",
+    "specialFill": "#F5F5F7",
+    "digitFill": "#FFFFFF",
+    "text": "#1C1C1E",
+    "specialText": "#1C1C1E",
+    "accent": "#6B7280",
+    "suggestionBar": "#F5F5F7",
+    "suggestionText": "#1C1C1E",
+    "hint": "#1C1C1E",
+    "border": "#6B7280"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#EDEDF0"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 10,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0.55,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#1C1C1E"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#6B7280",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#1C1C1E"
+  }
+}

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editor_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    style="@style/Widget.EmptyKeyboard.Screen">
+
+    <LinearLayout
+        android:id="@+id/editor_header"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        style="@style/Widget.EmptyKeyboard.Header">
+
+        <ImageButton
+            android:id="@+id/editor_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/editor_back"
+            android:src="@drawable/ic_arrow_back"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/layout_editor_title"
+            style="@style/Widget.EmptyKeyboard.HeaderTitle" />
+
+        <ImageButton
+            android:id="@+id/editor_undo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/editor_undo"
+            android:src="@drawable/ic_undo"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+
+        <ImageButton
+            android:id="@+id/editor_redo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/editor_redo"
+            android:src="@drawable/ic_redo"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+
+        <ImageButton
+            android:id="@+id/editor_menu"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/editor_menu"
+            android:src="@drawable/ic_more_vert"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/editor_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/app_background"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/editor_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp" />
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/editor_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/app_background"
+        android:paddingStart="16dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:text="@string/editor_hint_text"
+        android:textColor="@color/app_text_secondary"
+        android:textSize="12sp" />
+
+    <ScrollView
+        android:id="@+id/editor_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/app_background"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/editor_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="8dp" />
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/editor_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/app_background"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <Button
+            android:id="@+id/editor_add_key"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="4dp"
+            android:singleLine="true"
+            android:text="@string/editor_add_key"
+            android:textSize="13sp"
+            style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+        <Button
+            android:id="@+id/editor_add_row"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="4dp"
+            android:singleLine="true"
+            android:text="@string/editor_add_row"
+            android:textSize="13sp"
+            style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+
+    </LinearLayout>
+</LinearLayout>

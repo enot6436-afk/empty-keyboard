@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Временная копия скриншота для вставки в другое приложение. -->
+    <cache-path
+        name="screenshot_share"
+        path="screenshot_share/" />
+</paths>

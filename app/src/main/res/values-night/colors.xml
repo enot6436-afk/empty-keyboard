@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмная палитра приложения: системная тёмная тема или ручной выбор. -->
+
+    <color name="app_background">#14121A</color>
+    <color name="app_card">#1E1A29</color>
+    <color name="app_card_stroke">#2C2740</color>
+    <color name="app_tile">#221D2E</color>
+    <color name="app_tile_icon_bg">#2A2438</color>
+
+    <color name="app_accent">#D7A86E</color>
+    <color name="app_accent_pressed">#C49A5F</color>
+    <color name="app_accent_dim">#6B5334</color>
+    <color name="app_accent_soft">#332B22</color>
+
+    <color name="app_text_primary">#F3F0FA</color>
+    <color name="app_text_secondary">#9C95AE</color>
+    <color name="app_text_disabled">#5A5468</color>
+
+    <color name="app_success">#58D68D</color>
+    <color name="app_switch_track_off">#2A2536</color>
+
+    <color name="app_danger">#B3261E</color>
+    <color name="app_danger_pressed">#8C1D18</color>
+    <color name="app_danger_text">#FFCDD2</color>
+    <color name="app_on_danger">#FFFFFF</color>
+
+    <color name="app_on_accent">#2A1A14</color>
+</resources>

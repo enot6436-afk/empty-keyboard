@@ -1,0 +1,69 @@
+{
+  "id": "lava",
+  "name": "Лава",
+  "category": "Неон",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#1A0500",
+    "keyFill": "#3A0F05",
+    "keyFillPressed": "#5D362B",
+    "specialFill": "#280A02",
+    "digitFill": "#3A0F05",
+    "text": "#FFE9D6",
+    "specialText": "#FFE9D6",
+    "accent": "#FF5A1F",
+    "suggestionBar": "#280A02",
+    "suggestionText": "#FFE9D6",
+    "hint": "#FF5A1F",
+    "border": "#FF5A1F"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#1A0500"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 12,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0.6,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "system",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#FF5A1F"
+  },
+  "effects": {
+    "press": "glow",
+    "color": "#FF5A1F",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#FFE9D6"
+  }
+}

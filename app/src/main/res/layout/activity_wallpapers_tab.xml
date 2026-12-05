@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wallpapers_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    style="@style/Widget.EmptyKeyboard.Screen">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        style="@style/Widget.EmptyKeyboard.Header">
+
+        <ImageButton
+            android:id="@+id/wallpapers_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/settings_back"
+            android:src="@drawable/ic_arrow_back"
+            style="@style/Widget.EmptyKeyboard.BackButton" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="@string/wallpapers_screen_title"
+            style="@style/Widget.EmptyKeyboard.HeaderTitle" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/wallpapers_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/app_background"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="12dp"
+            android:paddingBottom="24dp">
+
+            <com.example.emptykeyboard.WallpaperPreviewFrame
+                android:id="@+id/wallpapers_preview_frame"
+                android:layout_width="match_parent"
+                android:layout_height="230dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_panel_card"
+                android:clipToOutline="true">
+
+                <ImageView
+                    android:id="@+id/wallpapers_preview_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/wallpapers_screen_title"
+                    android:scaleType="matrix" />
+
+                <LinearLayout
+                    android:id="@+id/wallpapers_preview_keys"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="6dp" />
+            </com.example.emptykeyboard.WallpaperPreviewFrame>
+
+            <TextView
+                android:id="@+id/wallpapers_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/wallpapers_drag_hint"
+                style="@style/Widget.EmptyKeyboard.SecondaryText" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/wallpapers_pick"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1.5"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:singleLine="true"
+                    android:text="@string/wallpapers_pick"
+                    android:textStyle="bold"
+                    style="@style/Widget.EmptyKeyboard.Button.Primary" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="0dp" />
+
+                <Button
+                    android:id="@+id/wallpapers_theme"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:singleLine="true"
+                    android:text="@string/wallpapers_mood"
+                    style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/wallpapers_generate"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/wallpapers_generate"
+                style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/wallpapers_settings"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="104dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wallpapers_scale"
+                    style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                <SeekBar
+                    android:id="@+id/wallpapers_scale_seek"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:max="300"
+                    android:progress="100"
+                    style="@style/Widget.EmptyKeyboard.Slider" />
+
+                <TextView
+                    android:id="@+id/wallpapers_scale_value"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="100%"
+                    style="@style/Widget.EmptyKeyboard.ValueText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="104dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wallpapers_dim"
+                    style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                <SeekBar
+                    android:id="@+id/wallpapers_dim_seek"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:max="90"
+                    android:progress="0"
+                    style="@style/Widget.EmptyKeyboard.Slider" />
+
+                <TextView
+                    android:id="@+id/wallpapers_dim_value"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0%"
+                    style="@style/Widget.EmptyKeyboard.ValueText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="104dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wallpapers_blur"
+                    style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                <SeekBar
+                    android:id="@+id/wallpapers_blur_seek"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="0"
+                    style="@style/Widget.EmptyKeyboard.Slider" />
+
+                <TextView
+                    android:id="@+id/wallpapers_blur_value"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0%"
+                    style="@style/Widget.EmptyKeyboard.ValueText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="104dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wallpapers_key_opacity"
+                    style="@style/Widget.EmptyKeyboard.BodyText" />
+
+                <SeekBar
+                    android:id="@+id/wallpapers_keys_seek"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="0"
+                    style="@style/Widget.EmptyKeyboard.Slider" />
+
+                <TextView
+                    android:id="@+id/wallpapers_keys_value"
+                    android:layout_width="52dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="0%"
+                    style="@style/Widget.EmptyKeyboard.ValueText" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/wallpapers_clear"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:singleLine="true"
+                android:text="@string/wallpapers_remove"
+                style="@style/Widget.EmptyKeyboard.Button.Secondary" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/wallpapers_mine"
+                style="@style/Widget.EmptyKeyboard.SectionTitle" />
+
+            <LinearLayout
+                android:id="@+id/wallpapers_own_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

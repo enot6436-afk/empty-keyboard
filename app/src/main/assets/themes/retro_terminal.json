@@ -1,0 +1,69 @@
+{
+  "id": "retro_terminal",
+  "name": "Ретро-терминал",
+  "category": "Игровые",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#001A00",
+    "keyFill": "#002B00",
+    "keyFillPressed": "#165116",
+    "specialFill": "#002200",
+    "digitFill": "#002B00",
+    "text": "#7CFF7C",
+    "specialText": "#7CFF7C",
+    "accent": "#39FF14",
+    "suggestionBar": "#002200",
+    "suggestionText": "#7CFF7C",
+    "hint": "#39FF14",
+    "border": "#39FF14"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#001A00"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "square",
+    "radius": 0,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "mono",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#39FF14"
+  },
+  "effects": {
+    "press": "none",
+    "color": "#39FF14",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "beep"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#7CFF7C"
+  }
+}

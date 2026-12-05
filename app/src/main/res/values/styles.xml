@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Общий внешний вид экранов приложения. -->
+
+    <style name="Widget.EmptyKeyboard.Screen" parent="">
+        <item name="android:background">@color/app_background</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Header" parent="">
+        <item name="android:background">@color/app_background</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.BackButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:tint">@color/app_text_primary</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.HeaderTitle" parent="">
+        <item name="android:textColor">@color/app_text_primary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.ScreenTitle" parent="">
+        <item name="android:textColor">@color/app_text_primary</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.SheetTitle" parent="">
+        <item name="android:textColor">@color/app_text_primary</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.SectionTitle" parent="">
+        <item name="android:textColor">@color/app_text_secondary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.BodyText" parent="">
+        <item name="android:textColor">@color/app_text_primary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.SecondaryText" parent="">
+        <item name="android:textColor">@color/app_text_secondary</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.ValueText" parent="">
+        <item name="android:textColor">@color/app_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:gravity">end</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/app_card</item>
+        <item name="strokeColor">@color/app_card_stroke</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="rippleColor">@color/app_accent_soft</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Button.Base" parent="Widget.AppCompat.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Button.Primary" parent="Widget.EmptyKeyboard.Button.Base">
+        <item name="android:background">@drawable/bg_accent_button</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/app_on_accent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Button.Secondary" parent="Widget.EmptyKeyboard.Button.Base">
+        <item name="android:background">@drawable/bg_editor_tool_button</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/app_text_primary</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Button.Danger" parent="Widget.EmptyKeyboard.Button.Base">
+        <item name="android:background">@drawable/bg_danger_button</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@color/app_on_danger</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Slider" parent="Widget.AppCompat.SeekBar">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:progressTint">@color/app_accent</item>
+        <item name="android:progressBackgroundTint">@color/app_card_stroke</item>
+        <item name="android:thumbTint">@color/app_accent</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb_tint</item>
+        <item name="trackTint">@color/switch_track_tint</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="chipBackgroundColor">@color/chip_background</item>
+        <item name="chipStrokeColor">@color/app_card_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">20dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+    </style>
+
+    <style name="Widget.EmptyKeyboard.Input" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_input_field</item>
+        <item name="android:textColor">@color/app_text_primary</item>
+        <item name="android:textColorHint">@color/app_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+</resources>

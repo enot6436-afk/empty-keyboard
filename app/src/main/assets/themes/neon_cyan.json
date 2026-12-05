@@ -1,0 +1,69 @@
+{
+  "id": "neon_cyan",
+  "name": "Неон-циан",
+  "category": "Неон",
+  "author": "EmptyKeyboard",
+  "colors": {
+    "background": "#0A0F1A",
+    "keyFill": "#101826",
+    "keyFillPressed": "#35414D",
+    "specialFill": "#0D131F",
+    "digitFill": "#101826",
+    "text": "#E0FBFF",
+    "specialText": "#E0FBFF",
+    "accent": "#00F0FF",
+    "suggestionBar": "#0D131F",
+    "suggestionText": "#E0FBFF",
+    "hint": "#00F0FF",
+    "border": "#00F0FF"
+  },
+  "background": {
+    "type": "solid",
+    "colors": ["#0A0F1A"],
+    "angle": 0,
+    "imageFile": "",
+    "dim": 0,
+    "blur": 0,
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "key": {
+    "shape": "rounded",
+    "radius": 10,
+    "gap": 2,
+    "heightScale": 1,
+    "borderWidth": 1,
+    "shadow": 0,
+    "glow": 0.65,
+    "glassAlpha": 0,
+    "gradientStrength": 0
+  },
+  "font": {
+    "family": "mono",
+    "weight": 400,
+    "sizeScale": 1,
+    "caps": "shift"
+  },
+  "hints": {
+    "show": true,
+    "size": 14,
+    "color": "#00F0FF"
+  },
+  "effects": {
+    "press": "glow",
+    "color": "#00F0FF",
+    "durationMs": 40
+  },
+  "sound": {
+    "set": "soft"
+  },
+  "space": {
+    "label": "Пробел",
+    "arrows": false
+  },
+  "toolbar": {
+    "style": "icons",
+    "iconColor": "#E0FBFF"
+  }
+}
