@@ -36,7 +36,9 @@ app/src/main/assets/ATTRIBUTION.md). Taiga не подходит: новостн
 
 Подсчёт идёт потоком с обрезкой памяти: каждые PRUNE_TOKENS токенов счётчики
 редкие сочетания отбрасываются, поэтому память остаётся ограниченной даже
-на корпусе в сотни миллионов токенов.
+на корпусе в сотни миллионов токенов. Параметр --max-tokens ограничивает
+чтение первыми N токенами: это позволяет воспроизвести сборку на меньшем
+объёме и явно указывает, что корпус прочитан не целиком.
 """
 
 import argparse
@@ -141,12 +143,16 @@ def prune(counter, keep):
 
 
 def count_ngrams(corpus_path, vocabulary, token_re,
-                 max_bigrams, max_trigrams, max_quadgrams, prune_tokens):
+                 max_bigrams, max_trigrams, max_quadgrams, prune_tokens,
+                 max_tokens=0):
     """Считает биграммы, триграммы и квадрирграммы корпуса.
 
     Ключи счётчиков — упакованные индексы слов словаря, поэтому записи
     разных n-грамм не перемешиваются. Слова без индекса и концы
     предложений разрывают цепочку.
+
+    max_tokens > 0 ограничивает чтение первыми токенами корпуса: так можно
+    повторить сборку на меньшем объёме, не скачивая и не читая весь корпус.
     """
     base = len(vocabulary)
     bigrams = {}
@@ -157,6 +163,7 @@ def count_ngrams(corpus_path, vocabulary, token_re,
     prev3 = -1
     tokens = 0
     since_prune = 0
+    truncated = False
     with gzip.open(corpus_path, "rt", encoding="utf-8", errors="replace") as handle:
         for line in handle:
             for sentence in SENTENCE_SPLIT.split(line.lower()):
@@ -186,12 +193,19 @@ def count_ngrams(corpus_path, vocabulary, token_re,
                     prev1 = tid
                     tokens += 1
                     since_prune += 1
+                    if max_tokens and tokens >= max_tokens:
+                        truncated = True
+                        break
+                if truncated:
+                    break
             if since_prune >= prune_tokens:
                 since_prune = 0
                 bigrams = prune(bigrams, max_bigrams * 2)
                 trigrams = prune(trigrams, max_trigrams * 2)
                 quadgrams = prune(quadgrams, max_quadgrams * 2)
-    log("токенов в корпусе: %d" % tokens)
+            if truncated:
+                break
+    log("токенов в корпусе: %d%s" % (tokens, " (лимит)" if truncated else ""))
     log("различных биграмм: %d, триграмм: %d, квадрирграмм: %d"
         % (len(bigrams), len(trigrams), len(quadgrams)))
     return tokens, bigrams, trigrams, quadgrams
@@ -271,7 +285,7 @@ def build(lang, src_dir, out_dir, args):
     tokens, bigrams, trigrams, quadgrams = count_ngrams(
         corpus, vocabulary, token_re,
         args.max_bigrams, args.max_trigrams, args.max_quadgrams,
-        args.prune_tokens,
+        args.prune_tokens, args.max_tokens,
     )
 
     top_bigrams = top_entries(bigrams, args.max_bigrams, args.min_count,
@@ -300,6 +314,10 @@ def main():
     parser.add_argument("--max-quadgrams", type=int, default=120000)
     parser.add_argument("--min-count", type=int, default=3)
     parser.add_argument("--prune-tokens", type=int, default=5_000_000)
+    parser.add_argument(
+        "--max-tokens", type=int, default=0,
+        help="читать только первые N токенов корпуса (0 — весь корпус)",
+    )
     args = parser.parse_args()
 
     os.makedirs(args.src, exist_ok=True)

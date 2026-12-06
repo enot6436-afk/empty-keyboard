@@ -49,9 +49,9 @@ internal class WordDictionary {
         private const val SUMMARY_PER_BLOCK = 4
         private const val EMPTY_INDEX = -1
 
-        /** Файлы словарей в assets. */
-        const val ASSET_RU = "dict_ru.bin"
-        const val ASSET_EN = "dict_en.bin"
+        /** Файлы словарей в assets: имена берутся из единой таблицы языков. */
+        const val ASSET_RU = LanguageAssets.DICT_RU
+        const val ASSET_EN = LanguageAssets.DICT_EN
 
         /**
          * Байты за границей диапазона слов: кодировка U+FFFF в UTF-8.

@@ -188,7 +188,7 @@
     <string name="main_switch_profanity">Нецензурные слова в подсказках</string>
     <string name="main_switch_profanity_hint">Показывать в подсказках слова из словаря мата</string>
     <string name="main_switch_neural">Нейросетевые подсказки</string>
-    <string name="main_switch_neural_hint">Нейросеть переранжирует подсказки поверх словаря и n-грамм</string>
+    <string name="main_switch_neural_hint">Нейросеть переранжирует подсказки поверх словаря и n-грамм (русский язык)</string>
     <string name="main_switch_anim_style">Стиль анимации</string>
     <string name="main_switch_anim_style_hint">Нажатие клавиши: %1$s</string>
     <string name="main_switch_popup_size">Размер пузыря</string>

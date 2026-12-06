@@ -27,6 +27,7 @@ class AssetPackTest {
         "dict_ru.bin",
         "dict_en.bin",
         "ngrams_ru.bin",
+        "ngrams_en.bin",
         "neural_ru.tflite",
         "neural_ru.map"
     )

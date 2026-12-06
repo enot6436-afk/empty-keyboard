@@ -130,6 +130,7 @@ def build_ngrams(langs, src_dir, out_dir, args):
             max_quadgrams=args.max_quadgrams,
             min_count=args.min_count,
             prune_tokens=args.prune_tokens,
+            max_tokens=args.max_tokens,
         )
         ngram_builder.build(lang, src_dir, out_dir, options)
 
@@ -181,6 +182,10 @@ def main():
     parser.add_argument("--max-quadgrams", type=int, default=120_000)
     parser.add_argument("--min-count", type=int, default=3)
     parser.add_argument("--prune-tokens", type=int, default=5_000_000)
+    parser.add_argument(
+        "--max-tokens", type=int, default=0,
+        help="читать только первые N токенов корпуса (0 — весь корпус)",
+    )
     parser.add_argument(
         "--verify", action="store_true",
         help="проверить собранные файлы после сборки",
