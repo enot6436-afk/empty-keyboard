@@ -77,6 +77,7 @@ internal class SnippetPanel(private val service: EmptyKeyboardService) {
 
     /** Раскрывает найденный сниппет в поле ввода. */
     private fun expand() {
+        if (service.isSensitiveInput()) return
         val snippet = matched ?: return
         val ic = service.currentInputConnection ?: return
         val before = service.getTextBeforeCursor(ic, 200)

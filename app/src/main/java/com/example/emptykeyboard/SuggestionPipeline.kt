@@ -416,7 +416,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
     fun requestUpdate() {
         val service = engine.service
         if (service.suggestionButtons.isEmpty()) return
-        if (service.isSensitiveInput() || !service.suggestionsEnabled ||
+        if (service.suggestionsBlocked() || !service.suggestionsEnabled ||
             service.page != Page.LETTERS
         ) {
             engine.setSuggestions(emptyList())
@@ -488,7 +488,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
     fun requestSwipe(state: SuggestionEngine.SwipeState) {
         val service = engine.service
         if (service.suggestionButtons.isEmpty()) return
-        if (service.isSensitiveInput() || !service.suggestionsEnabled) return
+        if (service.suggestionsBlocked() || !service.suggestionsEnabled) return
         val ic = service.currentInputConnection ?: return
         val before = service.getTextBeforeCursor(ic, 200)
         val language = service.language
@@ -521,7 +521,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
     fun scheduleTouchSearch() {
         val service = engine.service
         if (!service.suggestionsEnabled) return
-        if (service.isSensitiveInput()) return
+        if (service.suggestionsBlocked()) return
         if (service.page != Page.LETTERS) return
         val before = engine.latestBefore
         if (before.isEmpty()) return

@@ -1207,16 +1207,25 @@ private fun refreshRuntimeSettings() {
         }
     }
 
+    /**
+     * Чувствительное поле (пароль): функции с текстом должны быть выключены.
+     * Проверка единая — см. [SensitiveInput].
+     */
     internal fun isSensitiveInput(): Boolean {
-        val inputType = currentInputEditorInfo?.inputType ?: return false
-        val inputClass = inputType and InputType.TYPE_MASK_CLASS
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return (inputClass == InputType.TYPE_CLASS_TEXT &&
-            (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) ||
-            (inputClass == InputType.TYPE_CLASS_NUMBER &&
-                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        val info = currentInputEditorInfo ?: return false
+        return SensitiveInput.isSensitive(info.inputType, info.imeOptions)
+    }
+
+    /** Поле просит не показывать подсказки (флаг или пароль). */
+    internal fun suggestionsBlocked(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        return SensitiveInput.blocksSuggestions(info.inputType, info.imeOptions)
+    }
+
+    /** Поле просит не учиться (флаг «не учиться» или пароль). */
+    internal fun learningBlocked(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        return SensitiveInput.blocksLearning(info.inputType, info.imeOptions)
     }
 
     /** Вибрация нажатия: vibrator и эффект созданы один раз при старте. */

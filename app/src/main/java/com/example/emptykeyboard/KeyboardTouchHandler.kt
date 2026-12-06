@@ -243,7 +243,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
 
         // Свайп-ввод: буква не вводится сразу, ввод решится по отпусканию.
         if (spec.type == KeyRole.LETTER && service.swipeTypingEnabled &&
-            !service.isSensitiveInput()
+            !service.suggestionsBlocked()
         ) {
             try {
                 service.gestures.startLetterGesture(state, rawX, rawY)

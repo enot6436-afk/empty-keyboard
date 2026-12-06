@@ -1540,7 +1540,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
      * приватный режим выключен.
      */
     private fun learningAllowed(): Boolean {
-        if (service.isSensitiveInput()) return false
+        if (service.learningBlocked()) return false
         if (!service.suggestionsEnabled) return false
         if (service.incognitoMode) return false
         if (isNumericInput()) return false
@@ -2069,6 +2069,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
      * поток, а найденные слова приходят в конвейер как обычные кандидаты.
      */
     fun submitSwipe(gesture: SwipeGesture) {
+        if (service.suggestionsBlocked()) return
         val language = service.language
         val token = swipeGeneration.incrementAndGet()
         service.swipeEngine.recognizeAsync(gesture, language) { candidates ->

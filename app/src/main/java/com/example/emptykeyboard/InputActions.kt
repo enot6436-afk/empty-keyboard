@@ -559,6 +559,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * в строке подсказок, где их можно выбрать ещё раз.
      */
     fun commitSwipeWord(word: String) {
+        if (service.suggestionsBlocked()) return
         val ic = service.currentInputConnection ?: return
         translationUndo = null
         service.lastSpaceTapTime = 0L
@@ -667,6 +668,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     /** Вставка раскрытого сниппета в поле ввода. */
     fun applySnippet(text: String) {
+        if (service.isSensitiveInput()) return
         val ic = service.currentInputConnection ?: return
         translationUndo = null
         // Триггер сниппета стирает панель, а не клавиатура: сколько текста
@@ -678,7 +680,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     fun tryAutocorrect(ic: InputConnection, suffix: String = " "): Boolean {
         if (!service.autocorrectEnabled) return false
-        if (service.isSensitiveInput()) return false
+        if (service.suggestionsBlocked()) return false
         // В адресе и почтовом адресе слова не исправляются: там не слова.
         if (service.currentInputContext.showsDomains) return false
         val before = service.getTextBeforeCursor(ic, 200)
@@ -739,6 +741,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * последнее завершённое слово или просто поставить пробел.
      */
     fun applySuggestion(label: String) {
+        if (service.suggestionsBlocked()) return
         val ic = service.currentInputConnection ?: return
         val suggestion = service.suggestionEngine.findSuggestion(label)
         if (suggestion != null && suggestion.action == SuggestionAction.INSERT_RESULT) {
@@ -791,6 +794,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * «25*4=100» — во втором случае видно, как посчитано.
      */
     private fun insertExpressionResult(ic: InputConnection, suggestion: Suggestion) {
+        if (service.suggestionsBlocked()) return
         val before = service.getTextBeforeCursor(ic, 200)
         // Длину берём из текста, который сейчас в поле: между расчётом и
         // нажатием текст мог измениться.
@@ -822,6 +826,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         original: String,
         replacement: String
     ): Boolean {
+        if (service.suggestionsBlocked()) return false
         val before = service.getTextBeforeCursor(ic, 200)
         if (before.lastOrNull()?.isWhitespace() != true) return false
         val trimmed = before.trimEnd()
@@ -844,6 +849,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     /** Вставка текста из буфера обмена в текущее поле ввода. */
     fun pasteText(text: String) {
+        if (service.isSensitiveInput()) return
         if (text.isEmpty()) return
         val ic = service.currentInputConnection ?: return
         translationUndo = null
@@ -853,6 +859,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     /** Вставка распознанного голоса в текущее поле ввода. */
     fun commitVoiceText(text: String) {
+        if (service.isSensitiveInput()) return
         if (text.isEmpty()) return
         val ic = service.currentInputConnection ?: return
         commitText(ic, text)
@@ -866,6 +873,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * сообщения, на которое отвечают.
      */
     fun applyReply(text: String) {
+        if (service.isSensitiveInput()) return
         if (text.isEmpty()) return
         val ic = service.currentInputConnection ?: return
         translationUndo = null
@@ -881,6 +889,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * и концу, а весь текст — от нуля до конца поля.
      */
     fun textForTranslation(): TranslationTarget? {
+        if (service.isSensitiveInput()) return null
         val ic = service.currentInputConnection ?: return null
         val extracted = try {
             ic.getExtractedText(null, 0)
@@ -919,6 +928,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     /** Заменяет фрагмент поля переводом и запоминает исходный текст. */
     fun applyTranslation(original: String, translated: String, start: Int, end: Int) {
+        if (service.isSensitiveInput()) return
         val ic = service.currentInputConnection ?: return
         translationUndo = TranslationUndo(start, end, original, translated)
         // Курсор встаёт на другое место: текст перед ним теперь другой.
