@@ -24,11 +24,11 @@
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── assets/           словари, n-граммы, нейросеть, темы
-│       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (71 файл)
+│       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (90 файлов)
 │       │   └── res/              строки, drawable, layout, values
-│       ├── test/                 14 JVM-тестов
-│       └── androidTest/          (пусто)
-├── lm/                           исходные словари и модели (29 МБ, в APK не входят)
+│       ├── test/                 236 JVM-тестов
+│       └── androidTest/          6 файлов / 6 инструментальных тестов
+├── lm/                           исходные словари и модели (35 МБ, в APK не входят)
 ├── tools/                        python-скрипты сборки словарей и ассетов
 ├── keyboard_backup8/             старая копия проекта (52 МБ) — не трогать
 ├── ARCHITECTURE.md               подробная архитектура (105 КБ)
@@ -53,17 +53,18 @@
 | Обои и генерация фона | `Wallpaper*.kt`, `ImageProvider.kt`, `OfflineWallpaperGenerator.kt` |
 | Верхняя панель и её кнопки | `KeyboardToolbar.kt`, `ClipboardPanel.kt`, `TranslationPanel.kt`, `VoiceInput.kt`, `ReplyPanel.kt` |
 | Экраны настроек | `MainActivity.kt`, `ThemesActivity.kt`, `ThemesTab.kt`, `WallpapersTab.kt`, `SnippetsTab.kt`, `WallpaperGeneratorActivity.kt` |
-| Строки интерфейса | `app/src/main/res/values/strings.xml` (353 строки) |
+| Строки интерфейса | `app/src/main/res/values/strings.xml` (542 строки) |
 | Все настройки (prefs) | ключи `PREF_*` в `KeyboardTypes.kt` + `Prefs.kt` |
 
 ## Ассеты
 
-`app/src/main/assets` (9,3 МБ):
+`app/src/main/assets` (11 МБ, `du -sh`):
 
 | Файл | Что это |
 | --- | --- |
 | `dict_ru.bin.br`, `dict_en.bin.br` | словари частот, brotli |
 | `ngrams_ru.bin.br` | n-граммы русского корпуса |
+| `ngrams_en.bin.br` | n-граммы английского корпуса |
 | `neural_ru.tflite.br` + `neural_ru.map.br` | нейросеть-переранжировщик и словарь эмбеддингов |
 | `themes/*.json` | 39 встроенных тем |
 | `ATTRIBUTION.md` | источники словарей и моделей |
@@ -79,7 +80,7 @@ python3 tools/compress_assets.py
 
 | Артефакт | Размер | Дата |
 | --- | --- | --- |
-| `app/build/outputs/apk/debug/app-debug.apk` | 43,1 МБ | 05.12.2026 |
+| `app/build/outputs/apk/debug/app-debug.apk` | 43,2 МБ | 06.12.2026 |
 | `app/build/outputs/apk/release/app-release.apk` | см. `12-size.md` | — |
 
 Debug установлен на эмулятор и используется для проверок. Release без
