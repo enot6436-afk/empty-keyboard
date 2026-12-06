@@ -1576,7 +1576,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
         if (label.isNotEmpty()) {
             button.text = label
             service.keyIconViews[button]?.setImageDrawable(null)
-            Log.d("ICON", "enter label=$label drawable=null")
+            Log.d("ICON", "enter label present drawable=null")
             return
         }
         val requested = service.inputActions.enterIconRes() ?: R.drawable.ic_enter_newline

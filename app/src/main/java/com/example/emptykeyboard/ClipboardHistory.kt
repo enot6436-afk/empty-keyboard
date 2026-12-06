@@ -71,6 +71,28 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         )
 
         private const val KEY_ITEMS = "items"
+
+        /**
+         * Приложение — пароль-менеджер: его копирования не сохраняются.
+         *
+         * Проверка вынесена в чистый предикат, чтобы список пакетов был
+         * закреплён тестом приватности без устройства.
+         */
+        internal fun isPasswordManagerPackage(packageName: String): Boolean =
+            packageName in PASSWORD_MANAGER_PACKAGES
+
+        /**
+         * Похож ли текст на номер карты или одноразовый код: только цифры и
+         * разделители, 13–19 цифр — карта, 4–8 — одноразовый код. Такой текст
+         * живёт только в памяти и на диск не пишется.
+         */
+        internal fun looksLikeSecretCode(text: String): Boolean {
+            val trimmed = text.trim()
+            if (trimmed.isEmpty() || trimmed.length > 25) return false
+            if (!trimmed.all { it.isDigit() || it == ' ' || it == '-' || it == '.' }) return false
+            val digits = trimmed.count { it.isDigit() }
+            return digits in 13..19 || digits in 4..8
+        }
     }
 
     private val prefs: SharedPreferences =
@@ -197,7 +219,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
      */
     private fun isPasswordManagerSource(): Boolean {
         val packageName = service.currentInputEditorInfo?.packageName ?: return false
-        return packageName in PASSWORD_MANAGER_PACKAGES
+        return isPasswordManagerPackage(packageName)
     }
 
     private fun onPrimaryClipChanged() {
@@ -308,16 +330,6 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
                 }
             }
         }, EPHEMERAL_WIPE_MS)
-    }
-
-    /** Похоже ли на номер карты или одноразовый код: только цифры и разделители. */
-    internal fun looksLikeSecretCode(text: String): Boolean {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty() || trimmed.length > 25) return false
-        if (!trimmed.all { it.isDigit() || it == ' ' || it == '-' || it == '.' }) return false
-        val digits = trimmed.count { it.isDigit() }
-        // 13–19 цифр — номер карты, 4–8 — одноразовый код.
-        return digits in 13..19 || digits in 4..8
     }
 
     /**

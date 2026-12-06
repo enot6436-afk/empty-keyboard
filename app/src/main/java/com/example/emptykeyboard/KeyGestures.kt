@@ -266,7 +266,7 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
             service.playVibration()
             service.keyPopup.showAltPopup(state.entry.button, currentAlternatives, state.pointerId)
         } catch (t: Throwable) {
-            Log.e("KB", "long press failed for " + state.entry.spec.label, t)
+            Log.e("KB", "long press failed", t)
         }
     }
 
