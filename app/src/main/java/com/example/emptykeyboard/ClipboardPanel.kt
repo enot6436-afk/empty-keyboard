@@ -327,6 +327,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         if (entry.root.visibility == View.VISIBLE) {
             hide(entry)
         } else {
+            if (service.isSensitiveInput()) return
             show(entry)
         }
         updateButton(entry)

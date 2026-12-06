@@ -380,6 +380,10 @@ class EmptyKeyboardService : InputMethodService() {
 
     override fun onCreateInputView(): View {
         val view = keyboardRoot ?: viewBuilder.createKeyboardView().also { keyboardRoot = it }
+        // После поворота/смены конфигурации система может заново добавить
+        // тот же корневой View: отсоединяем от старого родителя, иначе будет
+        // IllegalStateException "child already has a parent".
+        (view.parent as? ViewGroup)?.removeView(view)
         ensureKeyboardRootHeight(view)
         logLayoutState("onCreateInputView")
         return view

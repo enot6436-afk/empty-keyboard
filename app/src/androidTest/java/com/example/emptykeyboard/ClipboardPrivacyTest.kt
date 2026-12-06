@@ -1,0 +1,70 @@
+package com.example.emptykeyboard
+
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ClipboardPrivacyTest : ImeTestBase() {
+
+    @Test
+    fun clipboardPasteWorksInNormalFieldButNotInPasswordField() {
+        val marker = "EKP5CLIP" + (SystemClock.uptimeMillis() % 100000)
+        setClipboard(marker)
+        launchTestFields()
+
+        openField(TestFieldActivity.FIELD_PLAIN)
+        clearField(TestFieldActivity.FIELD_PLAIN)
+        assertTrue("Clipboard panel button should be present in normal field", openClipboardPanel())
+        assertTrue("Clipboard item with marker should be visible in panel", tapClipboardItemContaining(marker))
+        SystemClock.sleep(400)
+        val normalText = fieldText(TestFieldActivity.FIELD_PLAIN)
+        assertTrue("Marker should be pasted in normal field, got '$normalText'", normalText.contains(marker))
+
+        openField(TestFieldActivity.FIELD_PASSWORD)
+        clearField(TestFieldActivity.FIELD_PASSWORD)
+        SystemClock.sleep(400)
+        assertFalse("Clipboard panel must not open in password field", openClipboardPanel())
+        val pwdText = fieldText(TestFieldActivity.FIELD_PASSWORD)
+        assertFalse("Marker must not be pasted into password field, got '$pwdText'", pwdText.contains(marker))
+    }
+
+    private fun openClipboardPanel(): Boolean {
+        val node = findNodeByDescContaining("Буфер") ?: findNodeByDescContaining("Clipboard")
+        if (node == null) return false
+        val r = android.graphics.Rect()
+        node.getBoundsInScreen(r)
+        if (r.isEmpty) return false
+        // In password fields panel should refuse to show; click and then detect panel by "Очистить всё"/"Вставить текущее".
+        device.click(r.centerX(), r.centerY())
+        SystemClock.sleep(400)
+        return hasClipboardPanelVisible()
+    }
+
+    private fun hasClipboardPanelVisible(): Boolean {
+        return findNode { n ->
+            val t = n.text?.toString().orEmpty().lowercase()
+            t.contains("очистить") || t.contains("вставить текущее") || t.contains("clear") || t.contains("paste current")
+        } != null
+    }
+
+    private fun tapClipboardItemContaining(marker: String): Boolean {
+        val deadline = SystemClock.uptimeMillis() + 5000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val node = findNode { n ->
+                (n.text?.toString() ?: "").contains(marker)
+            }
+            if (node != null) {
+                val r = android.graphics.Rect()
+                node.getBoundsInScreen(r)
+                device.click(r.centerX(), r.centerY())
+                return true
+            }
+            SystemClock.sleep(200)
+        }
+        return false
+    }
+}

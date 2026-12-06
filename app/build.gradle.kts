@@ -28,6 +28,7 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "1.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Только ARM: библиотеки перевода и TFLite весят десятки мегабайт,
         // а x86-варианты нужны лишь эмуляторам. В AAB они всё равно
@@ -165,4 +166,11 @@ dependencies {
     implementation("org.brotli:dec:0.1.2")
     // Юнит-тесты: контраст текста и фона в темах считается на JVM.
     testImplementation("junit:junit:4.13.2")
+
+    // Инструментальные тесты IME (P5): AndroidJUnitRunner + UiAutomator.
+    // UiAutomator нужен для окна IME (оно вне процесса приложения, Espresso не видит).
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
