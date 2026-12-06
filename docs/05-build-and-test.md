@@ -6,7 +6,7 @@
 cd /home/void/keyboard
 ./gradlew assembleDebug     # debug APK
 ./gradlew assembleRelease   # release APK (R8, подпись если есть ключ)
-./gradlew testDebugUnitTest # 14 JVM-тестов
+./gradlew testDebugUnitTest # JVM-тесты (231 в 31 классе)
 ```
 
 Артефакты:
@@ -78,14 +78,39 @@ adb shell "run-as com.example.emptykeyboard cat shared_prefs/com.example.emptyke
 
 ## Тесты
 
-14 файлов в `app/src/test/java/com/example/emptykeyboard`:
+JVM-тесты: `app/src/test/java/com/example/emptykeyboard` и подпакет
+`privacy` — **31 класс, 231 тест**, включая `AssetPackTest`,
+`LanguageAssetsTest`, `RuntimeSettingsTest`, тесты тем, подсказок,
+приватности и логов.
 
-`ThemeContrastTest`, `ThemePackageTest`, `ThemeFilesTest`, `WallpaperFilesTest`,
-`SuggestionContextTest`, `SuggestionTypoTest`, `TouchCorrectionTest`,
-`AssetPackTest`, `SnippetTest`, `ExpressionTest`, `SwipeTypeTest`,
-`ReplyProviderTest`, `LayoutTranslationTest`, `TestSupport`.
+Инструментальные тесты (с P5): `app/src/androidTest/java/...` —
+`ImeLifecycleTest`, `ClipboardPrivacyTest`, `PasswordPrivacyTest`,
+`ReplyKeyFieldTest`, `SwipeTypingTest` и база `ImeTestBase`.
 
-Инструментальных тестов нет (`androidTest` пуст).
+## Macrobenchmark (P7)
+
+Модуль `:macrobenchmark` собирается только под `benchmark`-вариант `app`
+(правила release, R8, без отладки, x86_64, отладочная подпись). Замер
+показа клавиатуры:
+
+```sh
+adb shell input keyevent KEYCODE_HOME
+./gradlew :macrobenchmark:connectedBenchmarkAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.emptykeyboard.macrobenchmark.KeyboardStartupBenchmark \
+  -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY
+```
+
+Результат в JSON:
+`macrobenchmark/build/outputs/connected_android_test_additional_output/benchmark/connected/<устройство>/*-benchmarkData.json`.
+Метрики: `FrameTimingMetric` и `TraceSectionMetric` для секции
+`keyboard_on_start_input_view`.
+
+Baseline Profile: `app/src/main/baseline-prof.txt`; пересобрать release с
+ним — обычный `assembleRelease`. Генератор `BaselineProfileGenerator` есть в
+модуле, но на эмуляторе API 37 профиль через profileinstaller 1.4.0 не
+устанавливается; текущий профиль снят вручную с debug-прогона. Замеры и
+профиль — только для сравнения на одной машине; эмулятор x86_64 не заменяет
+ARM-устройство.
 
 ## Диагностика
 

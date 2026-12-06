@@ -138,7 +138,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
      * быть сделан, пока клавиатуры на экране не было, и наблюдатель его
      * не видел.
      */
-    internal fun updateObservation() {
+    internal fun updateObservation(checkNow: Boolean = true) {
         val shouldObserve = service.recentScreenshotsEnabled && hasPermission()
         if (shouldObserve != observing) {
             observing = shouldObserve
@@ -158,7 +158,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 Log.e(TAG, "observer registration failed", t)
             }
         }
-        if (shouldObserve) checkNow()
+        if (checkNow && shouldObserve) checkNow()
     }
 
     /**

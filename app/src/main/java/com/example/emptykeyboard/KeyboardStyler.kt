@@ -570,6 +570,10 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
     /** Режим регистра подписей, под которым собрана текущая клавиатура. */
     private var builtCapsMode: String? = null
 
+    /** Версия оформления и корень, для которых тема уже применена. */
+    private var appliedStyleRevision = -1
+    private var appliedStyleRoot: View? = null
+
     /** Фоны клавиши Shift: два состояния, собираются один раз на тему. */
     private val shiftIdleBackgrounds = HashMap<Button, Pair<Drawable, Drawable>>()
     private val shiftActiveBackgrounds = HashMap<Button, Pair<Drawable, Drawable>>()
@@ -586,6 +590,16 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
     private var backgroundHeight = 0
 
     fun applyThemeToKeyboard() {
+        // Повторный показ без изменений темы, обоев, эффектов и раскладки:
+        // оформление уже собрано, второй проход по всем клавишам не нужен.
+        val guardRoot = service.keyboardRoot
+        if (guardRoot != null &&
+            appliedStyleRevision == service.styleRevision &&
+            appliedStyleRoot === guardRoot &&
+            builtCapsMode == service.keyboardTheme.font.caps
+        ) {
+            return
+        }
         try {
             applyWindowBackground()
             if (rebuildIfCapsChanged()) {
@@ -659,6 +673,8 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             service.voiceInput.applyTheme()
             service.translationPanel.applyTheme()
             service.replyPanel.applyTheme()
+            appliedStyleRevision = service.styleRevision
+            appliedStyleRoot = service.keyboardRoot
         } catch (t: Throwable) {
             Log.e("KB", "applyThemeToKeyboard failed", t)
         }

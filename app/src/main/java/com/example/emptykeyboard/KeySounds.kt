@@ -97,13 +97,25 @@ internal class KeySounds(private val context: Context) {
 
     /** Настройки: главный выключатель «Звук клавиш», набор, громкость, «только буквы». */
     fun updateFromPrefs(prefs: SharedPreferences) {
-        synchronized(lock) {
-            enabled = prefs.getBoolean("sound", true)
-            setId = KeySoundSets.normalize(prefs.getString(KeySoundPrefs.SET, null))
-            val percent = prefs.getInt(KeySoundPrefs.VOLUME, KeySoundPrefs.DEFAULT_VOLUME)
-                .coerceIn(0, 100)
-            volume = Math.pow(percent / 100.0, 1.35).toFloat()
+        updateFromPrefs(
+            enabled = prefs.getBoolean("sound", true),
+            set = KeySoundSets.normalize(prefs.getString(KeySoundPrefs.SET, null)),
+            volumePercent = prefs.getInt(KeySoundPrefs.VOLUME, KeySoundPrefs.DEFAULT_VOLUME),
             lettersOnly = prefs.getBoolean(KeySoundPrefs.LETTERS_ONLY, false)
+        )
+    }
+
+    /**
+     * Те же настройки из готового снимка: клавиатура читает их одним
+     * `SharedPreferences.all`, а не четырьмя отдельными запросами.
+     */
+    fun updateFromPrefs(enabled: Boolean, set: String, volumePercent: Int, lettersOnly: Boolean) {
+        synchronized(lock) {
+            this.enabled = enabled
+            setId = KeySoundSets.normalize(set)
+            val percent = volumePercent.coerceIn(0, 100)
+            volume = Math.pow(percent / 100.0, 1.35).toFloat()
+            this.lettersOnly = lettersOnly
         }
     }
 

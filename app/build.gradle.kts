@@ -82,6 +82,27 @@ android {
                 abiFilters += "x86_64"
             }
         }
+        // P7: вариант только для Macrobenchmark. Повторяет release (R8,
+        // без отладки), но собирается под x86_64 эмулятора и подписывается
+        // отладочным ключом. В APK/AAB приложения не попадает.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            ndk {
+                abiFilters.clear()
+                abiFilters += "x86_64"
+            }
+        }
+    }
+
+    sourceSets {
+        // Активность полей ввода для замеров лежит в debug-исходниках;
+        // benchmark-вариант использует её, не дублируя код.
+        getByName("benchmark") {
+            java.srcDir("src/debug/java")
+        }
     }
 
     // Android App Bundle: каждое устройство получает только свою архитектуру,
@@ -152,6 +173,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
+    // Профили установки: без этой библиотеки Macrobenchmark не может
+    // установить Baseline Profile в benchmark-вариант, а на устройстве
+    // профиль не применяется после обновления приложения.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     // Перевод на устройстве: модели языков качаются приложением, клавиатура
     // работает только с уже скачанными.
     implementation("com.google.mlkit:translate:17.0.3")

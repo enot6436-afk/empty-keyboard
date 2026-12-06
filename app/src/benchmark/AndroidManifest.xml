@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Benchmark-вариант (P7): не отгружается, нужен только Macrobenchmark. -->
+    <application>
+        <!-- Разрешает shell-профайлеру снимать трейсы приложения. -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+        <activity
+            android:name=".TestFieldActivity"
+            android:exported="true"
+            android:label="EK Test Fields"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+    </application>
+</manifest>

@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "EmptyKeyboard"
 include(":app")
+// Только инструмент измерения P7: не входит в APK и AAB приложения.
+include(":macrobenchmark")

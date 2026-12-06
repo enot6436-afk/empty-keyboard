@@ -2,6 +2,7 @@ package com.example.emptykeyboard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -9,6 +10,8 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.StrictMode
+import android.os.Trace
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.text.InputType
@@ -58,6 +61,22 @@ class EmptyKeyboardService : InputMethodService() {
     internal val keyFx: KeyFx by lazy { KeyFx(this) }
 
     internal var keyboardTheme: KeyboardTheme = ThemeDefaults.fallback
+
+    /**
+     * Версия оформления: растёт, когда меняется что-то, влияющее на вид
+     * (тема, обои, эффекты, стиль анимации). [KeyboardStyler] пропускает
+     * повторное применение, если версия и корень вида не менялись.
+     */
+    internal var styleRevision: Int = 0
+        private set
+
+    /** Снимок настроек с прошлого показа: по нему видно, что менять. */
+    private var lastRuntimeSettings: RuntimeSettings? = null
+
+    /** Пометить оформление изменившимся: следующий показ его пересоберёт. */
+    internal fun markStyleDirty() {
+        styleRevision++
+    }
 
     /**
      * Обои клавиатуры: настройки выбранных обоев.
@@ -302,6 +321,7 @@ class EmptyKeyboardService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        enableStrictModeInDebug()
         prefs = Prefs.of(this)
         refreshRuntimeSettings()
         layoutRepository = KeyboardLayoutRepository(this)
@@ -349,23 +369,59 @@ class EmptyKeyboardService : InputMethodService() {
     }
 
     /**
+     * P7: в debug-сборке StrictMode пишет в Logcat обращения к диску и сети
+     * с главного потока. Только журнал, без падения: путь показа клавиатуры
+     * исторически читает настройки и темы с диска, и это не должно ломать
+     * отладку. В release проверка не включается.
+     */
+    private fun enableStrictModeInDebug() {
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) return
+        try {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .detectCustomSlowCalls()
+                    .penaltyLog()
+                    .build()
+            )
+            StrictMode.setVmPolicy(
+                StrictMode.VmPolicy.Builder()
+                    .detectLeakedSqlLiteObjects()
+                    .detectLeakedClosableObjects()
+                    .penaltyLog()
+                    .build()
+            )
+        } catch (t: Throwable) {
+            Diag.e("KB", "strict_mode_init_failed", t)
+        }
+    }
+
+    /**
      * Слушатель настроек эффектов: стиль, интенсивность и цвет применяются
      * в тот же момент, когда пользователь их меняет в приложении.
      */
     private val fxPrefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when {
-            key == PREF_ANIMATION_STYLE ->
+            key == PREF_ANIMATION_STYLE -> {
                 animationStyle = prefs.getString(PREF_ANIMATION_STYLE, KeyboardAnimationStyles.POPUP)
                     ?: KeyboardAnimationStyles.POPUP
+                markStyleDirty()
+            }
             key != null && key.startsWith(PREF_FX_INTENSITY_PREFIX) -> {
                 val style = key.removePrefix(PREF_FX_INTENSITY_PREFIX)
                 fxIntensity[style] = prefs.getInt(key, DEFAULT_FX_INTENSITY).coerceIn(0, 100)
+                markStyleDirty()
                 // Фоны нажатия собираются заранее: сила свечения подсветки
                 // вшита в них, поэтому интенсивность пересобирает фоны.
                 if (style == KeyboardAnimationStyles.HIGHLIGHT) rebuildKeyBackgrounds()
             }
-            key != null && key.startsWith(PREF_FX_COLOR_PREFIX) ->
+            key != null && key.startsWith(PREF_FX_COLOR_PREFIX) -> {
                 fxColor[key.removePrefix(PREF_FX_COLOR_PREFIX)] = prefs.getInt(key, 0)
+                markStyleDirty()
+            }
         }
     }
 
@@ -424,22 +480,32 @@ class EmptyKeyboardService : InputMethodService() {
 
     override fun onStartInputView(editorInfo: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
+        // P7: отдельная секция трассировки для Macrobenchmark. В ней только
+        // синхронная работа, нужная для первого кадра; отложенная — ниже.
+        Trace.beginSection("keyboard_on_start_input_view")
+        // Быстрый путь: настройки, контекст, тема и геометрия. Всё, что не
+        // нужно для первого кадра (буфер, подсказки, доступность панелей,
+        // журналы), уходит после него — см. deferredStart ниже.
         refreshRuntimeSettings()
         applyInputContext(editorInfo)
         // Действие Enter из поля: лог и иконка клавиши обновляются до
         // оформления, чтобы иконка встала при первом же показе.
         inputActions.updateEnterState(editorInfo)
         try {
-            keyboardTheme = ThemeStore.current(this)
-            Diag.d("THEME", "apply_start", "id" to keyboardTheme.id)
+            val nextTheme = ThemeStore.current(this)
+            if (nextTheme != keyboardTheme) {
+                keyboardTheme = nextTheme
+                markStyleDirty()
+                Diag.d("THEME", "apply_start", "id" to keyboardTheme.id)
+            }
             reloadLayoutsIfChanged()
-            // Обои читаются до оформления: прозрачность клавиш видна сразу,
-            // а картинка встаёт на место, когда она готова.
-            refreshWallpaper()
+            // Оформление берёт уже прочитанные обои; сами обои и картинка
+            // читаются после первого кадра (deferredStart).
             styler.applyThemeToKeyboard()
         } catch (t: Throwable) {
             Diag.e("THEME", "apply_failed", t)
             keyboardTheme = ThemeDefaults.fallback
+            markStyleDirty()
             try { styler.applyThemeToKeyboard() } catch (_: Throwable) {}
         }
         try {
@@ -448,27 +514,46 @@ class EmptyKeyboardService : InputMethodService() {
             applyPageVisibility()
             touchHandler.updateShiftVisual()
             refreshSpaceSwipeHint()
-            suggestionEngine.resetTraining()
-            // Клип мог появиться, пока сервиса не было на слуху: если слушатель
-            // буфера ничего не видел, читаем буфер сами — клавиатура, выбранная
-            // по умолчанию, доступ к нему имеет.
-            clipboardHistory.captureStartupClipIfNeeded()
-            clipboardPanel.onInputViewStarted()
-            suggestionEngine.updateSuggestions()
-            snippetPanel.refresh()
-            voiceInput.updateAvailability()
-            translationPanel.updateAvailability()
-            replyPanel.updateAvailability()
         } catch (t: Throwable) {
             Diag.e("THEME", "apply_failed", t)
         }
-        startAnimatedWallpaper()
-        scheduleProfileCheck()
-        logLayoutState("onStartInputView")
-        // После раскладки видно настоящие высоты рядов и строки подсказок.
-        keyboardRoot?.post { logLayoutState("onStartInputView laid out") }
-        // И инсеты окна: после раскладки система посчитала их по рамке.
-        keyboardRoot?.post { logInsetsAfterLayout("onStartInputView") }
+        Trace.endSection()
+        val root = keyboardRoot
+        val deferredStart = Runnable {
+            if (destroyed) return@Runnable
+            try {
+                // Обои: файлы настроек и картинка читаются уже после первого
+                // кадра. Если что-то изменилось, стиль применится повторно.
+                refreshWallpaper()
+                styler.applyThemeToKeyboard()
+                suggestionEngine.resetTraining()
+                // Поиск свежего скриншота: запрос к MediaStore после первого
+                // кадра, а не до него.
+                recentScreenshots.checkNow()
+                // Клип мог появиться, пока сервиса не было на слуху: если
+                // слушатель буфера ничего не видел, читаем буфер сами —
+                // клавиатура, выбранная по умолчанию, доступ к нему имеет.
+                clipboardHistory.captureStartupClipIfNeeded()
+                clipboardPanel.onInputViewStarted()
+                suggestionEngine.updateSuggestions()
+                snippetPanel.refresh()
+                voiceInput.updateAvailability()
+                translationPanel.updateAvailability()
+                replyPanel.updateAvailability()
+                startAnimatedWallpaper()
+                scheduleProfileCheck()
+                logLayoutState("onStartInputView")
+                // После раскладки видно настоящие высоты рядов и строки подсказок.
+                root?.post { logLayoutState("onStartInputView laid out") }
+                // И инсеты окна: после раскладки система посчитала их по рамке.
+                root?.post { logInsetsAfterLayout("onStartInputView") }
+            } catch (t: Throwable) {
+                Diag.e("THEME", "deferred_start_failed", t)
+            }
+        }
+        // 32 мс — примерно два кадра: первый кадр клавиатуры успевает
+        // нарисоваться до чтения буфера, сниппетов и журналов.
+        uiHandler.postDelayed(deferredStart, DEFERRED_START_MS)
     }
 
     /**
@@ -675,24 +760,34 @@ class EmptyKeyboardService : InputMethodService() {
      * темы, а потом картинка встаёт на место.
      */
     private fun refreshWallpaper() {
+        val previous = wallpaperSettings
         val settings = try {
             WallpaperStore.current(this)
         } catch (t: Throwable) {
             Diag.e("WALLPAPER", "read_settings_failed", t)
             null
         }
+        // Ничего не поменялось и картинка уже готова: не читаем файлы и не
+        // применяем оформление заново. Если картинка ещё не пришла или не
+        // прочиталась, запрос повторяется.
+        if (settings == previous && (settings == null || wallpaperBitmap != null)) return
         wallpaperSettings = settings
         if (settings == null) {
-            wallpaperBitmap = null
-            wallpaperAverageColor = null
+            if (previous != null) {
+                wallpaperBitmap = null
+                wallpaperAverageColor = null
+                markStyleDirty()
+            }
             return
         }
+        if (settings != previous) markStyleDirty()
         val stamp = settings.id
         WallpaperLoader.prepareAsync(this, settings) { bitmap ->
             if (destroyed) return@prepareAsync
             if (wallpaperSettings?.id != stamp) return@prepareAsync
             wallpaperBitmap = bitmap
             wallpaperAverageColor = bitmap?.let { WallpaperCache.averageColor(it) }
+            markStyleDirty()
             try {
                 styler.applyThemeToKeyboard()
             } catch (t: Throwable) {
@@ -762,8 +857,9 @@ class EmptyKeyboardService : InputMethodService() {
         if (!ThemeProfiles.isEnabled(this)) return
         try {
             val next = ThemeStore.current(this)
-            if (next.id == keyboardTheme.id) return
+            if (next == keyboardTheme) return
             keyboardTheme = next
+            markStyleDirty()
             styler.applyThemeToKeyboard()
             Diag.d("THEME", "profile_switched", "id" to next.id)
         } catch (t: Throwable) {
@@ -799,59 +895,55 @@ class EmptyKeyboardService : InputMethodService() {
         }
     }
 
-private fun refreshRuntimeSettings() {
-        vibrationEnabled = prefs.getBoolean("vibration", true)
-        soundEnabled = prefs.getBoolean("sound", true)
-        syncDebugEnabled = prefs.getBoolean(PREF_SYNC_DEBUG, false)
-        autocorrectEnabled = prefs.getBoolean("autocorrect", true)
-        profanitySuggestionsEnabled = prefs.getBoolean(PREF_PROFANITY_SUGGESTIONS, true)
-        neuralSuggestionsEnabled = prefs.getBoolean(PREF_NEURAL_SUGGESTIONS, true)
-        suggestionsEnabled = prefs.getBoolean(PREF_SUGGESTIONS_ENABLED, true)
-        clipboardCapsuleEnabled = prefs.getBoolean(PREF_CLIPBOARD_CAPSULE, true)
-        clipboardCapsuleSeconds = prefs.getInt(
-            PREF_CLIPBOARD_CAPSULE_SECONDS,
-            ClipboardPanel.CAPSULE_DEFAULT_SECONDS
-        ).coerceIn(ClipboardPanel.CAPSULE_MIN_SECONDS, ClipboardPanel.CAPSULE_MAX_SECONDS)
-        recentScreenshotsEnabled = prefs.getBoolean(PREF_RECENT_SCREENSHOTS, true)
-        screenshotCapsuleSeconds = prefs.getInt(
-            PREF_SCREENSHOT_CAPSULE_SECONDS,
-            RecentScreenshots.CAPSULE_DEFAULT_SECONDS
-        ).coerceIn(RecentScreenshots.CAPSULE_MIN_SECONDS, RecentScreenshots.CAPSULE_MAX_SECONDS)
+    private fun refreshRuntimeSettings() {
+        // Один снимок вместо десятков отдельных get*: SharedPreferences
+        // блокируется и ищет по карте на каждое обращение.
+        val snapshot = RuntimeSettings.read(prefs)
+        val previous = lastRuntimeSettings
+        if (previous != null && snapshot.hasStyleChanges(previous)) markStyleDirty()
+        lastRuntimeSettings = snapshot
+
+        vibrationEnabled = snapshot.vibrationEnabled
+        soundEnabled = snapshot.soundEnabled
+        syncDebugEnabled = snapshot.syncDebugEnabled
+        autocorrectEnabled = snapshot.autocorrectEnabled
+        profanitySuggestionsEnabled = snapshot.profanitySuggestionsEnabled
+        neuralSuggestionsEnabled = snapshot.neuralSuggestionsEnabled
+        suggestionsEnabled = snapshot.suggestionsEnabled
+        clipboardCapsuleEnabled = snapshot.clipboardCapsuleEnabled
+        clipboardCapsuleSeconds = snapshot.clipboardCapsuleSeconds
+        recentScreenshotsEnabled = snapshot.recentScreenshotsEnabled
+        screenshotCapsuleSeconds = snapshot.screenshotCapsuleSeconds
         // Наблюдение за галереей включается только с разрешением и настройкой;
-        // без них функция целиком выключена.
-        recentScreenshots.updateObservation()
-        swipeTypingEnabled = prefs.getBoolean(PREF_SWIPE_TYPING, false)
-        swipeTrailEnabled = prefs.getBoolean(PREF_SWIPE_TRAIL, true)
-        globeKeyEnabled = prefs.getBoolean(PREF_GLOBE_KEY, false)
-        spaceSwipeLanguageEnabled = prefs.getBoolean(PREF_SPACE_SWIPE_LANGUAGE, true)
-        keySymbolsEnabled = prefs.getBoolean(PREF_KEY_SYMBOLS, true)
-        toolbarCollapsed = prefs.getBoolean(PREF_TOOLBAR_COLLAPSED, false)
-        longPressDelayMs = prefs.getInt(PREF_LONG_PRESS_DELAY, DEFAULT_LONG_PRESS_DELAY_MS)
-            .coerceIn(MIN_LONG_PRESS_DELAY_MS, MAX_LONG_PRESS_DELAY_MS).toLong()
-        calculatorEnabled = prefs.getBoolean(PREF_CALCULATOR_ENABLED, true)
-        calculatorShowsExpression = prefs.getString(
-            PREF_CALCULATOR_FORMAT,
-            CalculatorFormats.RESULT
-        ) == CalculatorFormats.EXPRESSION
-        incognitoMode = prefs.getBoolean(PREF_INCOGNITO, false)
-        appContextEnabled = prefs.getBoolean(PREF_APP_CONTEXT, true)
-        animationStyle = prefs.getString(PREF_ANIMATION_STYLE, KeyboardAnimationStyles.POPUP)
-            ?: KeyboardAnimationStyles.POPUP
-        popupSize = prefs.getString(PREF_POPUP_SIZE, KeyboardPopupSizes.MEDIUM)
-            ?: KeyboardPopupSizes.MEDIUM
+        // без них функция целиком выключена. Сам поиск скриншота — после
+        // первого кадра, в deferredStart: запрос к MediaStore не бесплатный.
+        recentScreenshots.updateObservation(checkNow = false)
+        swipeTypingEnabled = snapshot.swipeTypingEnabled
+        swipeTrailEnabled = snapshot.swipeTrailEnabled
+        globeKeyEnabled = snapshot.globeKeyEnabled
+        spaceSwipeLanguageEnabled = snapshot.spaceSwipeLanguageEnabled
+        keySymbolsEnabled = snapshot.keySymbolsEnabled
+        toolbarCollapsed = snapshot.toolbarCollapsed
+        longPressDelayMs = snapshot.longPressDelayMs
+        calculatorEnabled = snapshot.calculatorEnabled
+        calculatorShowsExpression = snapshot.calculatorShowsExpression
+        incognitoMode = snapshot.incognitoMode
+        appContextEnabled = snapshot.appContextEnabled
+        animationStyle = snapshot.animationStyle
+        popupSize = snapshot.popupSize
         fxIntensity.clear()
+        fxIntensity.putAll(snapshot.fxIntensity)
         fxColor.clear()
-        for (style in KeyboardAnimationStyles.TUNABLE) {
-            fxIntensity[style] = prefs.getInt(fxIntensityKey(style), DEFAULT_FX_INTENSITY)
-                .coerceIn(0, 100)
-            fxColor[style] = prefs.getInt(fxColorKey(style), 0)
-        }
-        animatedWallpaperEnabled = prefs.getBoolean(PREF_ANIMATED_WALLPAPER, false)
-        animatedWallpaperStyle = AnimatedWallpaperStyles.normalize(
-            prefs.getString(PREF_ANIMATED_WALLPAPER_STYLE, AnimatedWallpaperStyles.GRADIENT)
+        fxColor.putAll(snapshot.fxColor)
+        animatedWallpaperEnabled = snapshot.animatedWallpaperEnabled
+        animatedWallpaperStyle = snapshot.animatedWallpaperStyle
+        animatedWallpaperBatterySaver = snapshot.animatedWallpaperBatterySaver
+        keySounds.updateFromPrefs(
+            enabled = snapshot.soundEnabled,
+            set = snapshot.soundSet,
+            volumePercent = snapshot.soundVolumePercent,
+            lettersOnly = snapshot.soundLettersOnly
         )
-        animatedWallpaperBatterySaver = prefs.getBoolean(PREF_ANIMATED_BATTERY_SAVER, false)
-        keySounds.updateFromPrefs(prefs)
         if (!syncDebugEnabled) touchHandler.syncDebug.setEnabled(false)
         applyOrientation()
     }
@@ -1302,6 +1394,12 @@ private fun refreshRuntimeSettings() {
 
         /** Как часто проверять профили «День»/«Ночь», пока клавиатура на экране. */
         const val PROFILE_CHECK_INTERVAL_MS = 60_000L
+
+        /**
+         * Задержка несрочной работы после показа, миллисекунды. Примерно два
+         * кадра: первый кадр клавиатуры успевает нарисоваться.
+         */
+        const val DEFERRED_START_MS = 32L
 
         /** Сколько показов клавиатуры подряд показывается подсказка о свайпе. */
         const val SPACE_SWIPE_HINT_MAX_SHOWS = 10
