@@ -2082,10 +2082,14 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
             if (token != swipeGeneration.get()) return@recognizeAsync
             if (candidates.isEmpty()) {
                 Diag.d("SUG", "свайп: подходящих слов нет")
-                // Слова не нашлось: вводим буквы, по которым прошёл палец.
-                // Жест не должен пропадать молча.
-                if (gesture.letters.size >= 2) {
+                // Слова не нашлось. Пройденные буквы вводим только у явно
+                // осознанного длинного свайпа. У короткого жеста это была
+                // бы случайная прокатка пальца при печати, поэтому вводим
+                // букву, с которой началось нажатие, — как обычный тап.
+                if (gesture.deliberate && gesture.letters.size >= 3) {
                     service.inputActions.commitSwipeWord(String(gesture.letters))
+                } else {
+                    service.inputActions.commitSwipeWord(gesture.firstLetter.toString())
                 }
                 return@recognizeAsync
             }

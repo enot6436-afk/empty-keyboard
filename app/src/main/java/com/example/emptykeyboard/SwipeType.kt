@@ -52,7 +52,16 @@ internal object SwipeConfig {
     const val RESAMPLE_POINTS = 32
 
     /** Сколько клавиш должен пройти палец, чтобы это был свайп. */
-    const val SWIPE_MIN_KEY_UNITS = 2.0f
+    const val SWIPE_MIN_KEY_UNITS = 2.2f
+
+    /**
+     * Сколько разных букв должен задеть палец.
+     *
+     * Прокатка пальца при обычной печати задевает одну-две соседние клавиши,
+     * и раньше этого хватало, чтобы вставить случайное слово. Осознанный
+     * свайп проходит минимум по трём разным буквам.
+     */
+    const val SWIPE_MIN_DISTINCT_LETTERS = 3
 
     /**
      * Порог, после которого жест считается свайпом для отмены удержания.
@@ -71,7 +80,37 @@ internal object SwipeConfig {
      * пути такого обмана не допускает: слово вводится, только если палец
      * действительно прошёл по клавиатуре.
      */
-    const val SWIPE_MIN_SPAN_KEY_UNITS = 1.2f
+    const val SWIPE_MIN_SPAN_KEY_UNITS = 1.8f
+
+    /**
+     * Размах, до которого жест считается коротким.
+     *
+     * Для короткого жеста слово принимается строже: именно такие жесты
+     * чаще всего оказываются прокаткой пальца, а не осознанным свайпом.
+     */
+    const val SWIPE_SHORT_SPAN_KEY_UNITS = 2.6f
+
+    /** Во сколько раз строже порог распознавания для короткого жеста. */
+    const val SHORT_ACCEPT_FACTOR = 0.8f
+
+    /**
+     * Размах, после которого жест точно осознанный.
+     *
+     * Только такой свайп без найденного слова вводит пройденные буквы:
+     * у короткого жеста запасной ввод буквами выглядел бы как случайный
+     * набор символов посреди печати.
+     */
+    const val SWIPE_DELIBERATE_SPAN_KEY_UNITS = 3.0f
+
+    /**
+     * Минимальная направленность жеста: доля чистого смещения от размаха.
+     *
+     * Возвратная прокатка (палец съехал на пару клавиш и вернулся) даёт
+     * большой размах, но почти нулевое смещение от первой точки к последней.
+     * У настоящего свайпа смещение близко к размаху, поэтому такой жест
+     * проходит порог, а возвратный — нет.
+     */
+    const val SWIPE_MIN_FORWARD_RATIO = 0.55f
 
     /** Бюджет распознавания в фоне, миллисекунды. */
     const val RECOGNITION_BUDGET_MS = 30L
@@ -359,7 +398,11 @@ internal class SwipeGesture(
     val crossedCount: Int,
     val lengthPx: Float,
     /** Буквы, по которым прошёл палец: запасной вариант, если слово не найдено. */
-    val letters: CharArray
+    val letters: CharArray,
+    /** Размах пути по экрану: по нему видно, свайп это или прокатка пальца. */
+    val spanPx: Float = 0f,
+    /** Жест длинный настолько, что пройденные буквы точно введены намеренно. */
+    val deliberate: Boolean = true
 )
 
 /**
@@ -678,9 +721,10 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
     /**
      * Конец жеста: решает, свайп это или обычное касание.
      *
-     * Короткое касание остаётся обычным вводом буквы. Свайпом считается
-     * путь длиннее полутора клавиш, по которому прошли хотя бы две разные
-     * буквы.
+     * Короткое касание и прокатка пальца на соседние клавиши остаются
+     * обычным вводом буквы: свайпом считается только путь, который прошёл
+     * минимум по трём разным буквам и разошёлся по экрану почти на две
+     * клавиши.
      */
     fun endGesture(rawX: Float, rawY: Float): SwipeGesture? {
         appendPoint(rawX, rawY)
@@ -689,21 +733,56 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
         if (keyWidth <= 0f) return null
         val units = pathLength / keyWidth
         if (units <= SwipeConfig.SWIPE_MIN_KEY_UNITS) return null
-        if (crossedCount < 2) return null
+        val distinct = distinctCrossedCount()
+        if (distinct < SwipeConfig.SWIPE_MIN_DISTINCT_LETTERS) return null
         // Сумма микродвижений может обмануть: настоящий свайп ещё и
-        // расходится по экрану. Дрожание пальца на месте порог размаха
-        // не проходит.
+        // расходится по экрану. Дрожание и прокатка пальца на месте порог
+        // размаха не проходят.
         val span = maxOf(pathMaxX - pathMinX, pathMaxY - pathMinY)
         if (span < keyWidth * SwipeConfig.SWIPE_MIN_SPAN_KEY_UNITS) return null
+        // Возвратная прокатка (туда-обратно) даёт большой размах, но палец
+        // заканчивает рядом с началом. У настоящего свайпа чистое смещение
+        // от первой точки к последней близко к размаху.
+        val startX = pathX[0]
+        val startY = pathY[0]
+        val endX = pathX[pathCount - 1]
+        val endY = pathY[pathCount - 1]
+        val displacement = hypot(endX - startX, endY - startY)
+        if (displacement < span * SwipeConfig.SWIPE_MIN_FORWARD_RATIO) return null
         val outX = FloatArray(SwipeConfig.RESAMPLE_POINTS)
         val outY = FloatArray(SwipeConfig.RESAMPLE_POINTS)
         SwipeResampler.resample(pathX, pathY, pathCount, outX, outY, SwipeConfig.RESAMPLE_POINTS)
         val letters = crossed.copyOf(crossedCount)
         val first = letters.firstOrNull() ?: ' '
         val last = letters.lastOrNull() ?: ' '
-        return SwipeGesture(
-            outX, outY, first, last, crossedCount, pathLength, letters
+        Diag.d(
+            TAG, "жест принят",
+            "keys" to units,
+            "span" to span / keyWidth,
+            "distinct" to distinct
         )
+        return SwipeGesture(
+            outX, outY, first, last, crossedCount, pathLength, letters,
+            spanPx = span,
+            deliberate = span >= keyWidth * SwipeConfig.SWIPE_DELIBERATE_SPAN_KEY_UNITS &&
+                distinct >= 4
+        )
+    }
+
+    /** Сколько разных букв задел палец: повторы при метаниях не считаются. */
+    private fun distinctCrossedCount(): Int {
+        var count = 0
+        for (index in 0 until crossedCount) {
+            var seen = false
+            for (previous in 0 until index) {
+                if (crossed[previous] == crossed[index]) {
+                    seen = true
+                    break
+                }
+            }
+            if (!seen) count++
+        }
+        return count
     }
 
     /** Жест отменён: путь забывается. */
@@ -929,7 +1008,12 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
         }
         if (group.isEmpty()) return emptyList()
         val deadline = SystemClock.uptimeMillis() + SwipeConfig.RECOGNITION_BUDGET_MS
-        val limit = SwipeConfig.acceptLimit()
+        // Короткий жест мог быть прокаткой пальца: слово должно совпасть с
+        // его формой заметно лучше, иначе это случайное попадание.
+        val shortGesture = gesture.spanPx > 0f &&
+            gesture.spanPx < geo.averageKeyWidth * SwipeConfig.SWIPE_SHORT_SPAN_KEY_UNITS
+        val limit = SwipeConfig.acceptLimit() *
+            if (shortGesture) SwipeConfig.SHORT_ACCEPT_FACTOR else 1f
         // Нижняя граница длины слова: по длине пути видно, сколько букв
         // палец прошёл.
         val span = gesture.lengthPx / geo.averageKeyWidth

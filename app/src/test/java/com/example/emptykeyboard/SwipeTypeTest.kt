@@ -222,6 +222,89 @@ class SwipeTypeTest {
         assertEquals(null, gesture)
     }
 
+    /**
+     * Прокатка пальца по двум клавишам не свайп: при быстрой печати палец
+     * часто съезжает на соседнюю букву, и это не должно вставлять слово.
+     */
+    @Test
+    fun прокатка_по_двум_клавишам_не_свайп() {
+        val layout = Layout()
+        val engine = engine(layout, lexiconOf("фыва"))
+        engine.beginGesture(layout.centerX('ф'), layout.centerY('ф'))
+        engine.moveGesture(layout.centerX('ы'), layout.centerY('ы'))
+        engine.moveGesture(layout.centerX('ы') + layout.keyWidth('ы') * 0.4f, layout.centerY('ы'))
+        val gesture = engine.endGesture(layout.centerX('ы') + layout.keyWidth('ы') * 0.4f, layout.centerY('ы'))
+        assertEquals("прокатка по двум клавишам не должна быть свайпом", null, gesture)
+    }
+
+    /**
+     * Даже длинный путь по двум буквам не свайп: настоящий жест проходит
+     * минимум по трём разным клавишам.
+     */
+    @Test
+    fun путь_по_двум_буквам_не_свайп() {
+        val layout = Layout()
+        val engine = engine(layout, lexiconOf("йф"))
+        engine.beginGesture(layout.centerX('й'), layout.centerY('й'))
+        engine.moveGesture(layout.centerX('ф'), layout.centerY('ф'))
+        val gesture = engine.endGesture(layout.centerX('ф'), layout.centerY('ф'))
+        assertEquals("две буквы — ещё не свайп", null, gesture)
+    }
+
+    /**
+     * Возвратная прокатка по трём клавишам не свайп: палец съехал на две
+     * соседние буквы и вернулся. Размах и число букв проходят старые пороги,
+     * но смещение от начала к концу почти нулевое.
+     */
+    @Test
+    fun возвратная_прокатка_по_трём_клавишам_не_свайп() {
+        val layout = Layout()
+        val engine = engine(layout, lexiconOf("йцу"))
+        engine.beginGesture(layout.centerX('й'), layout.centerY('й'))
+        engine.moveGesture(layout.centerX('ц'), layout.centerY('ц'))
+        engine.moveGesture(layout.centerX('у'), layout.centerY('у'))
+        val gesture = engine.endGesture(layout.centerX('й'), layout.centerY('й'))
+        assertEquals("возврат в начало — не свайп", null, gesture)
+    }
+
+    /**
+     * Возврат со смещением на соседнюю клавишу тоже не свайп: палец почти
+     * вернулся, чистое смещение мало по сравнению с размахом.
+     */
+    @Test
+    fun возврат_со_смещением_на_соседнюю_клавишу_не_свайп() {
+        val layout = Layout()
+        val engine = engine(layout, lexiconOf("йцу"))
+        engine.beginGesture(layout.centerX('й'), layout.centerY('й'))
+        engine.moveGesture(layout.centerX('ц'), layout.centerY('ц'))
+        engine.moveGesture(layout.centerX('у'), layout.centerY('у'))
+        val gesture = engine.endGesture(layout.centerX('ц'), layout.centerY('ц'))
+        assertEquals("почти полный возврат — не свайп", null, gesture)
+    }
+
+    /**
+     * Прямой короткий жест по трём буквам остаётся свайпом: палец прошёл
+     * вперёд, смещение близко к размаху, поэтому проверка направленности
+     * его не отсекает.
+     */
+    @Test
+    fun прямой_короткий_жест_по_трём_буквам_остаётся_свайпом() {
+        val layout = Layout()
+        val engine = engine(layout, lexiconOf("йцу", "привет"))
+        engine.beginGesture(layout.centerX('й'), layout.centerY('й'))
+        engine.moveGesture(layout.centerX('ц'), layout.centerY('ц'))
+        engine.moveGesture(layout.centerX('у'), layout.centerY('у'))
+        // Конец чуть правее центра «у», чтобы длина пути прошла порог
+        // SWIPE_MIN_KEY_UNITS (2.2 клавиши) при тех же трёх разных буквах.
+        val endX = layout.centerX('у') + layout.keyWidth('у') * 0.4f
+        val gesture = engine.endGesture(endX, layout.centerY('у'))
+        assertNotNull("прямой жест по трём буквам должен быть свайпом", gesture)
+        val swipe = gesture!!
+        assertEquals('й', swipe.firstLetter)
+        assertEquals('у', swipe.lastLetter)
+        assertTrue("разных букв должно быть >= 3", swipe.crossedCount >= 3)
+    }
+
     /** Чужой жест не подходит: слово найдено не должно. */
     @Test
     fun чужой_жест_не_подходит() {
