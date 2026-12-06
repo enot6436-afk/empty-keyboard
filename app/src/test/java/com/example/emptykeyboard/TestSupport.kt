@@ -3,6 +3,10 @@ package com.example.emptykeyboard
 import android.content.SharedPreferences
 import com.example.emptykeyboard.EmptyKeyboardService.Language
 import java.io.File
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Общее для проверок на JVM: пустые настройки и клавиатура с настоящим
@@ -14,52 +18,114 @@ import java.io.File
 internal class FakePreferences : SharedPreferences {
 
     private val values = HashMap<String, Any?>()
+    private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
 
-    override fun getAll(): MutableMap<String, *> = values
+    @Synchronized
+    override fun getAll(): MutableMap<String, *> = HashMap(values)
 
-    override fun getString(key: String?, defValue: String?): String? = defValue
+    @Synchronized
+    override fun getString(key: String?, defValue: String?): String? =
+        values[key] as? String ?: defValue
 
-    override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? =
-        defValues
+    @Synchronized
+    override fun getStringSet(
+        key: String?,
+        defValues: MutableSet<String>?
+    ): MutableSet<String>? {
+        @Suppress("UNCHECKED_CAST")
+        val stored = values[key] as? Set<String> ?: return defValues
+        return stored.toMutableSet()
+    }
 
-    override fun getInt(key: String?, defValue: Int): Int = defValue
+    @Synchronized
+    override fun getInt(key: String?, defValue: Int): Int =
+        values[key] as? Int ?: defValue
 
-    override fun getLong(key: String?, defValue: Long): Long = defValue
+    @Synchronized
+    override fun getLong(key: String?, defValue: Long): Long =
+        values[key] as? Long ?: defValue
 
-    override fun getFloat(key: String?, defValue: Float): Float = defValue
+    @Synchronized
+    override fun getFloat(key: String?, defValue: Float): Float =
+        values[key] as? Float ?: defValue
 
-    override fun getBoolean(key: String?, defValue: Boolean): Boolean = defValue
+    @Synchronized
+    override fun getBoolean(key: String?, defValue: Boolean): Boolean =
+        values[key] as? Boolean ?: defValue
 
-    override fun contains(key: String?): Boolean = false
+    @Synchronized
+    override fun contains(key: String?): Boolean = values.containsKey(key)
 
     override fun edit(): SharedPreferences.Editor = Editor()
 
+    @Synchronized
     override fun registerOnSharedPreferenceChangeListener(
         listener: SharedPreferences.OnSharedPreferenceChangeListener?
     ) {
+        listener?.let { listeners.add(it) }
     }
 
+    @Synchronized
     override fun unregisterOnSharedPreferenceChangeListener(
         listener: SharedPreferences.OnSharedPreferenceChangeListener?
     ) {
+        listener?.let { listeners.remove(it) }
     }
 
-    /** Заглушка редактора: настройки в проверках не меняются. */
-    private class Editor : SharedPreferences.Editor {
-        override fun putString(key: String, value: String?): SharedPreferences.Editor = this
+    /** Редактор in-memory: изменения применяются сразу при commit/apply. */
+    private inner class Editor : SharedPreferences.Editor {
+
+        private val puts = LinkedHashMap<String, Any?>()
+        private val removes = LinkedHashSet<String>()
+        private var clearRequested = false
+
+        override fun putString(key: String, value: String?): SharedPreferences.Editor =
+            apply { if (value == null) removes.add(key) else puts[key] = value }
+
         override fun putStringSet(
             key: String,
             values: MutableSet<String>?
-        ): SharedPreferences.Editor = this
+        ): SharedPreferences.Editor =
+            apply {
+                if (values == null) removes.add(key) else puts[key] = values.toMutableSet()
+            }
 
-        override fun putInt(key: String, value: Int): SharedPreferences.Editor = this
-        override fun putLong(key: String, value: Long): SharedPreferences.Editor = this
-        override fun putFloat(key: String, value: Float): SharedPreferences.Editor = this
-        override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor = this
-        override fun remove(key: String): SharedPreferences.Editor = this
-        override fun clear(): SharedPreferences.Editor = this
-        override fun commit(): Boolean = true
+        override fun putInt(key: String, value: Int): SharedPreferences.Editor =
+            apply { puts[key] = value }
+
+        override fun putLong(key: String, value: Long): SharedPreferences.Editor =
+            apply { puts[key] = value }
+
+        override fun putFloat(key: String, value: Float): SharedPreferences.Editor =
+            apply { puts[key] = value }
+
+        override fun putBoolean(key: String, value: Boolean): SharedPreferences.Editor =
+            apply { puts[key] = value }
+
+        override fun remove(key: String): SharedPreferences.Editor =
+            apply { removes.add(key) }
+
+        override fun clear(): SharedPreferences.Editor =
+            apply { clearRequested = true }
+
+        override fun commit(): Boolean {
+            apply()
+            return true
+        }
+
         override fun apply() {
+            val changed: List<String>
+            synchronized(this@FakePreferences) {
+                if (clearRequested) values.clear()
+                for (key in removes) values.remove(key)
+                for ((key, value) in puts) values[key] = value
+                changed = (removes + puts.keys).toList()
+                for (key in changed) {
+                    for (listener in listeners.toList()) {
+                        listener.onSharedPreferenceChanged(this@FakePreferences, key)
+                    }
+                }
+            }
         }
     }
 }
@@ -181,4 +247,41 @@ internal class TestKeyboard(
         }
         throw AssertionError("не найден каталог с бинарниками словаря")
     }
+}
+
+/**
+ * AES/GCM на обычном JVM-ключе: тот же алгоритм и формат, что в Android
+ * Keystore, но без устройства.
+ */
+internal class AesGcmTestCipher(
+    private val key: SecretKey = newKey()
+) : SecretCipher {
+
+    override fun encrypt(plain: ByteArray): CipherPayload {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        return CipherPayload(cipher.iv, cipher.doFinal(plain))
+    }
+
+    override fun decrypt(iv: ByteArray, ciphertext: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+        return cipher.doFinal(ciphertext)
+    }
+
+    companion object {
+        /** Новый случайный ключ: другой экземпляр имитирует чужой Keystore. */
+        fun newKey(): SecretKey =
+            KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    }
+}
+
+/** Шифр, который всегда отказывает: проверка сбоя миграции и сохранения. */
+internal class FailingSecretCipher : SecretCipher {
+
+    override fun encrypt(plain: ByteArray): CipherPayload =
+        throw IllegalStateException("encrypt failed")
+
+    override fun decrypt(iv: ByteArray, ciphertext: ByteArray): ByteArray =
+        throw IllegalStateException("decrypt failed")
 }

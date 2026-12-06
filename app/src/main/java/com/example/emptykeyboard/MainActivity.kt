@@ -881,10 +881,13 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(4), dp(20), 0)
         }
+        val key = ReplySettings.apiKey(this)
+        val unreadable = ReplySettings.keyUnreadable(this)
         val keyInput = createReplyInput(
-            ReplySettings.apiKey(this),
+            key,
             getString(R.string.reply_key_hint),
-            InputType.TYPE_CLASS_TEXT
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            secret = true
         )
         val endpointInput = createReplyInput(
             ReplySettings.endpoint(this),
@@ -901,16 +904,24 @@ class MainActivity : AppCompatActivity() {
         box.addView(modelInput)
         mainDialogBuilder()
             .setTitle(R.string.reply_settings_title)
-            .setMessage(R.string.reply_settings_hint)
+            .setMessage(
+                if (unreadable) R.string.reply_key_lost_hint
+                else R.string.reply_settings_hint
+            )
             .setView(box)
             .setPositiveButton(R.string.reply_save) { _, _ ->
-                ReplySettings.save(
+                val saved = ReplySettings.save(
                     this,
                     keyInput.text.toString(),
                     endpointInput.text.toString(),
                     modelInput.text.toString()
                 )
-                Toast.makeText(this, R.string.reply_settings_saved, Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    if (saved) R.string.reply_settings_saved
+                    else R.string.reply_key_save_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
                 onFinished?.invoke()
             }
             .setNeutralButton(R.string.reply_delete_key) { _, _ ->
@@ -926,12 +937,23 @@ class MainActivity : AppCompatActivity() {
     private fun createReplyInput(
         value: String,
         hint: String,
-        inputType: Int
+        inputType: Int,
+        secret: Boolean = false
     ): EditText = EditText(this).apply {
         setText(value)
         this.hint = hint
-        this.inputType = inputType
+        // Сначала однострочный режим: setSingleLine меняет transformation
+        // method, а inputType с паролем должен выставиться уже после него.
         setSingleLine()
+        this.inputType = inputType
+        if (secret) {
+            // Ключ — не обычный текст: не подсказываем его и не сохраняем
+            // состояние поля (оно попало бы в снимок Activity).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            }
+            setSaveEnabled(false)
+        }
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT

@@ -379,6 +379,8 @@
     <string name="reply_delete_key">Удалить ключ</string>
     <string name="reply_settings_saved">Настройки сохранены</string>
     <string name="reply_settings_deleted">Ключ удалён</string>
+    <string name="reply_key_lost_hint">Сохранённый ключ не удалось расшифровать (например, после восстановления резервной копии на новом устройстве). Введите API-ключ заново.</string>
+    <string name="reply_key_save_failed">Не удалось сохранить ключ. Попробуйте ещё раз.</string>
 
     <!-- Звуки нажатия -->
     <string name="main_sounds_row">Звуки</string>
