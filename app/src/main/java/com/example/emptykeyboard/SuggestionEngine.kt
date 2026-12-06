@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
-import android.util.Log
 import com.example.emptykeyboard.EmptyKeyboardService.Language
 import com.example.emptykeyboard.EmptyKeyboardService.Page
 import java.io.File
@@ -842,7 +841,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
                 val target = AssetPack.prepare(context, assetName) ?: return false
                 openFile(target, dictionary)
             } catch (t: Throwable) {
-                Log.e(TAG, "не удалось открыть n-граммы $assetName", t)
+                Diag.e(TAG, "не удалось открыть n-граммы", t, "asset" to assetName)
                 close()
                 false
             }
@@ -871,14 +870,17 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
                 }
                 mapped = buffer
                 this.handle = handle
-                Log.i(
+                Diag.i(
                     TAG,
-                    "n-граммы ${file.name} готовы: биграмм=$bigramCount " +
-                        "триграмм=$trigramCount квадрирграмм=$quadgramCount"
+                    "n-граммы готовы",
+                    "file" to file.name,
+                    "bigrams" to bigramCount,
+                    "trigrams" to trigramCount,
+                    "quadgrams" to quadgramCount
                 )
                 true
             } catch (t: Throwable) {
-                Log.e(TAG, "не удалось открыть n-граммы ${file.name}", t)
+                Diag.e(TAG, "не удалось открыть n-граммы", t, "file" to file.name)
                 close()
                 false
             }
@@ -1450,12 +1452,12 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
                     userModelRu.ensureLoaded()
                     userModelEn.ensureLoaded()
                 } catch (t: Throwable) {
-                    Log.e("KB", "не удалось прочитать модель пользователя", t)
+                    Diag.e("KB", "не удалось прочитать модель пользователя", t)
                 }
             }
         } catch (t: Throwable) {
             dictionaryLoadRequested.set(false)
-            Log.e("KB", "dictionary preload failed", t)
+            Diag.e("KB", "dictionary preload failed", t)
         }
     }
 
@@ -1530,7 +1532,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
             try {
                 model.train(phrase, fromIndex, type) { word -> isBaseWord(word, language) }
             } catch (t: Throwable) {
-                Log.e("KB", "обучение модели не удалось", t)
+                Diag.e("KB", "обучение модели не удалось", t)
             }
         }
     }
@@ -2025,16 +2027,18 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
                 try {
                     buildTouchTries()
                     buildSwipeLexicons()
-                    Log.i(
+                    Diag.i(
                         "KB",
-                        "боры слов готовы: ru=${trieRu.wordCount} en=${trieEn.wordCount}"
+                        "боры слов готовы",
+                        "ru" to trieRu.wordCount,
+                        "en" to trieEn.wordCount
                     )
                 } catch (t: Throwable) {
-                    Log.e("KB", "не удалось построить бор слов", t)
+                    Diag.e("KB", "не удалось построить бор слов", t)
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "бор слов не построен", t)
+            Diag.e("KB", "бор слов не построен", t)
         }
     }
 
@@ -2077,7 +2081,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
             // больше не нужен, и слово вставать в поле не должно.
             if (token != swipeGeneration.get()) return@recognizeAsync
             if (candidates.isEmpty()) {
-                Log.d("SUG", "свайп: подходящих слов нет")
+                Diag.d("SUG", "свайп: подходящих слов нет")
                 // Слова не нашлось: вводим буквы, по которым прошёл палец.
                 // Жест не должен пропадать молча.
                 if (gesture.letters.size >= 2) {
@@ -2615,7 +2619,7 @@ internal class SuggestionEngine(internal val service: EmptyKeyboardService) {
         }
         editor.putBoolean(MIGRATED_KEY, true).apply()
         if (removed > 0) {
-            Log.i("KB", "старое обучение из настроек вычищено: $removed записей")
+            Diag.i("KB", "старое обучение из настроек вычищено", "removed" to removed)
         }
     }
 

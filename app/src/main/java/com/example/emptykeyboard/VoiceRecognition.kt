@@ -10,7 +10,6 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.util.Log
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
@@ -65,7 +64,7 @@ internal object VoiceRecognition {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
     } catch (t: Throwable) {
-        Log.e("KB", "on-device recognition check failed", t)
+        Diag.e("KB", "on-device recognition check failed", t)
         false
     }
 
@@ -151,14 +150,14 @@ internal object VoiceRecognition {
                     override fun onError(error: Int) {
                         // Платформа не смогла ответить: это не значит, что
                         // офлайна нет, поэтому про ответ не знаем.
-                        Log.e("KB", "recognition support check failed: " + error)
+                        Diag.e("KB", "recognition support check failed", "error" to error)
                         release(recognizer)
                         onResult(emptyList())
                     }
                 }
             )
         } catch (t: Throwable) {
-            Log.e("KB", "recognition support check unavailable", t)
+            Diag.e("KB", "recognition support check unavailable", t)
             release(recognizer)
             onResult(emptyList())
         }
@@ -171,7 +170,7 @@ internal object VoiceRecognition {
             try {
                 engine.destroy()
             } catch (t: Throwable) {
-                Log.e("KB", "speech recognizer destroy failed", t)
+                Diag.e("KB", "speech recognizer destroy failed", t)
             }
         }
     }

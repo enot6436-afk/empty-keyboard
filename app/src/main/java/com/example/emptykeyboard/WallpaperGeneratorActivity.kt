@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -369,7 +368,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
             } else {
                 "-"
             }
-            Log.d("WALLPAPER_GEN", "offline pattern=$pattern scene=$scene")
+            Diag.d("WALLPAPER_GEN", "offline", "pattern" to pattern, "scene" to scene)
         }
         val settings = currentOfflineSettings()
         val random = Random()
@@ -452,7 +451,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
                         val text = (t as? ImageProviderException)?.userMessage
                             ?: "Не удалось получить изображение."
                         errors.add(text)
-                        Log.e("WALLPAPER_GEN", "variant ${index + 1} failed", t)
+                        Diag.e("WALLPAPER_GEN", "variant failed", t, "variant" to (index + 1))
                         // Один сбой не должен отменять остальные варианты:
                         // продолжаем, а в конце честно скажем, сколько вышло.
                         continue
@@ -539,7 +538,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
             val translated = translateWithMlKit(text)
             if (token != batchId) text else translated
         } catch (t: Throwable) {
-            Log.e("WALLPAPER_GEN", "prompt translate failed", t)
+            Diag.e("WALLPAPER_GEN", "prompt translate failed", t)
             text
         }
     }
@@ -555,7 +554,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
             return try {
                 awaitTask(translator.translate(text), TRANSLATE_TIMEOUT_MS)
             } catch (first: Throwable) {
-                Log.d("WALLPAPER_GEN", "direct translate failed, downloading model", first)
+                Diag.d("WALLPAPER_GEN", "direct translate failed, downloading model")
                 postStatus("Скачиваем модель перевода…")
                 awaitTask(
                     RemoteModelManager.getInstance().download(
@@ -702,7 +701,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
                     prompt
                 )
             } catch (t: Throwable) {
-                Log.e("WALLPAPER_GEN", "preview render failed", t)
+                Diag.e("WALLPAPER_GEN", "preview render failed", t)
                 null
             }
             handler.post {
@@ -836,7 +835,7 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
                     prompt
                 )
             } catch (t: Throwable) {
-                Log.e("WALLPAPER_GEN", "full render failed", t)
+                Diag.e("WALLPAPER_GEN", "full render failed", t)
                 null
             }
             if (bitmap == null) {

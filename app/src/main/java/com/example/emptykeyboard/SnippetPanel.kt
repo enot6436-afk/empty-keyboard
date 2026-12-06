@@ -1,6 +1,5 @@
 package com.example.emptykeyboard
 
-import android.util.Log
 import android.view.View
 import android.widget.Button
 
@@ -34,7 +33,7 @@ internal class SnippetPanel(private val service: EmptyKeyboardService) {
             try {
                 expand()
             } catch (t: Throwable) {
-                Log.e("SNIPPET", "не удалось раскрыть сниппет", t)
+                Diag.e("SNIPPET", "не удалось раскрыть сниппет", t)
             }
         }
         button.visibility = View.GONE

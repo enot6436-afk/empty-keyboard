@@ -1,6 +1,5 @@
 package com.example.emptykeyboard
 
-import android.util.Log
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
@@ -100,7 +99,7 @@ internal class TranslationEngine(private val service: EmptyKeyboardService) {
         val model = try {
             TranslateRemoteModel.Builder(code).build()
         } catch (t: Throwable) {
-            Log.e("KB", "translation model build failed", t)
+            Diag.e("KB", "translation model build failed", t)
             callback.onFailure(t)
             return
         }
@@ -115,11 +114,11 @@ internal class TranslationEngine(private val service: EmptyKeyboardService) {
                     }
                 }
                 .addOnFailureListener { error ->
-                    Log.e("KB", "translation model check failed", error)
+                    Diag.e("KB", "translation model check failed", error)
                     callback.onFailure(error)
                 }
         } catch (t: Throwable) {
-            Log.e("KB", "translation model check failed", t)
+            Diag.e("KB", "translation model check failed", t)
             callback.onFailure(t)
         }
     }
@@ -138,7 +137,7 @@ internal class TranslationEngine(private val service: EmptyKeyboardService) {
                 .build()
             Translation.getClient(options)
         } catch (t: Throwable) {
-            Log.e("KB", "translator create failed", t)
+            Diag.e("KB", "translator create failed", t)
             callback.onFailure(t)
             return
         }
@@ -150,12 +149,12 @@ internal class TranslationEngine(private val service: EmptyKeyboardService) {
                 }
                 .addOnFailureListener { error ->
                     closeQuietly(translator)
-                    Log.e("KB", "translation failed", error)
+                    Diag.e("KB", "translation failed", error)
                     callback.onFailure(error)
                 }
         } catch (t: Throwable) {
             closeQuietly(translator)
-            Log.e("KB", "translation call failed", t)
+            Diag.e("KB", "translation call failed", t)
             callback.onFailure(t)
         }
     }
@@ -164,7 +163,7 @@ internal class TranslationEngine(private val service: EmptyKeyboardService) {
         try {
             translator.close()
         } catch (t: Throwable) {
-            Log.e("KB", "translator close failed", t)
+            Diag.e("KB", "translator close failed", t)
         }
     }
 }

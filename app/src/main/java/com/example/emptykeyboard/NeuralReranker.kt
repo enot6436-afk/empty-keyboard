@@ -2,7 +2,6 @@ package com.example.emptykeyboard
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import org.tensorflow.lite.Interpreter
 import java.io.File
 import java.io.RandomAccessFile
@@ -115,15 +114,15 @@ internal class NeuralReranker(private val modelAsset: String, private val mapAss
                 options.numThreads = 1
                 interpreter = Interpreter(buffer, options)
                 handle = file
-                Log.i(TAG, "нейросеть $modelAsset готова: строк=${dictIndexByRow.size}")
+                Diag.i(TAG, "нейросеть готова", "asset" to modelAsset, "rows" to dictIndexByRow.size)
                 true
             } catch (t: Throwable) {
                 // Файл модели — необязательная часть: отсутствие пишем
                 // как заметку, а поломанный файл — как ошибку.
                 if (t is java.io.FileNotFoundException) {
-                    Log.i(TAG, "нейросети $modelAsset нет — подсказки только по n-граммам")
+                    Diag.i(TAG, "нейросети нет — подсказки только по n-граммам", "asset" to modelAsset)
                 } else {
-                    Log.e(TAG, "не удалось открыть нейросеть $modelAsset", t)
+                    Diag.e(TAG, "не удалось открыть нейросеть", t, "asset" to modelAsset)
                 }
                 close()
                 false
@@ -188,7 +187,7 @@ internal class NeuralReranker(private val modelAsset: String, private val mapAss
                 runtime.run(arrayOf(ids), output)
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "инференс нейросети не удался", t)
+            Diag.e(TAG, "инференс нейросети не удался", t)
             return null
         }
         val elapsed = SystemClock.uptimeMillis() - startedAt
@@ -196,7 +195,7 @@ internal class NeuralReranker(private val modelAsset: String, private val mapAss
             overruns++
             if (overruns >= OVERRUN_LIMIT) {
                 disabled = true
-                Log.w(TAG, "нейросеть не укладывается в $BUDGET_MS мс — отключена")
+                Diag.w(TAG, "нейросеть не укладывается в бюджет — отключена", "budget_ms" to BUDGET_MS)
             }
             return null
         }

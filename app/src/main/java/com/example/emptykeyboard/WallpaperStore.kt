@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import java.io.File
 
 /**
@@ -135,13 +134,13 @@ internal object WallpaperStore {
     /** Выбрать обои. */
     fun select(context: Context, id: String) {
         prefs(context).edit().putString(KEY_ACTIVE_ID, id).apply()
-        Log.d("WALLPAPER", "selected wallpaper: $id")
+        Diag.d("WALLPAPER", "selected wallpaper", "wallpaper" to id)
     }
 
     /** Убрать обои: фоном снова становится цвет темы. */
     fun clear(context: Context) {
         prefs(context).edit().remove(KEY_ACTIVE_ID).apply()
-        Log.d("WALLPAPER", "wallpaper removed")
+        Diag.d("WALLPAPER", "wallpaper removed")
     }
 
     /**
@@ -157,7 +156,7 @@ internal object WallpaperStore {
         file.writeText(WallpaperFiles.toJson(settings), Charsets.UTF_8)
         true
     } catch (t: Throwable) {
-        Log.e("WALLPAPER", "cannot save wallpaper ${settings.id}", t)
+        Diag.e("WALLPAPER", "cannot save wallpaper", t, "wallpaper" to settings.id)
         false
     }
 
@@ -172,7 +171,7 @@ internal object WallpaperStore {
         if (prefs(context).getString(KEY_ACTIVE_ID, null) == id) clear(context)
         settingsGone && imagesGone
     } catch (t: Throwable) {
-        Log.e("WALLPAPER", "cannot delete wallpaper $id", t)
+        Diag.e("WALLPAPER", "cannot delete wallpaper", t, "wallpaper" to id)
         false
     }
 
@@ -233,11 +232,11 @@ internal object WallpaperStore {
         val text = try {
             file.readText(Charsets.UTF_8)
         } catch (t: Throwable) {
-            Log.e("WALLPAPER", "cannot read ${file.name}", t)
+            Diag.e("WALLPAPER", "cannot read wallpaper", t, "file" to file.name)
             return null
         }
         val settings = WallpaperFiles.readSettings(text, file.name.removeSuffix(SETTINGS_EXT))
-        if (settings == null) Log.e("WALLPAPER", "broken wallpaper file ${file.name}")
+        if (settings == null) Diag.e("WALLPAPER", "broken wallpaper file", "file" to file.name)
         return settings
     }
 }

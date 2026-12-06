@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Intent
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -152,13 +151,13 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
                 try {
                     toggle()
                 } catch (t: Throwable) {
-                    Log.e("KB", "translation panel toggle failed", t)
+                    Diag.e("KB", "translation panel toggle failed", t)
                 }
             }
             applyMode(entry)
             updateAvailability()
         } catch (t: Throwable) {
-            Log.e("KB", "translation panel attach failed", t)
+            Diag.e("KB", "translation panel attach failed", t)
         }
     }
 
@@ -242,7 +241,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
                 entry.undoButton.background = service.styler.makeTranslationUndoBackground()
             }
         } catch (t: Throwable) {
-            Log.e("KB", "translation panel theme failed", t)
+            Diag.e("KB", "translation panel theme failed", t)
         }
     }
 
@@ -516,7 +515,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
             }
             service.startActivity(intent)
         } catch (t: Throwable) {
-            Log.e("KB", "translation languages screen open failed", t)
+            Diag.e("KB", "translation languages screen open failed", t)
             showToast(service.getString(R.string.translation_open_failed))
         }
     }
@@ -525,7 +524,7 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
         try {
             Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("KB", "translation toast failed", t)
+            Diag.e("KB", "translation toast failed", t)
         }
     }
 }

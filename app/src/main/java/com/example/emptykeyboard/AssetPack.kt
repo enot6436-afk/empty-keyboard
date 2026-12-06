@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import org.brotli.dec.BrotliInputStream
 import java.io.File
 import java.io.InputStream
@@ -60,12 +59,12 @@ internal object AssetPack {
         if (head.size < HEADER_SIZE) return null
         val buffer = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
         if (buffer.int != MAGIC) {
-            Log.e(TAG, "сжатый ассет: неверная подпись")
+            Diag.e(TAG, "сжатый ассет: неверная подпись")
             return null
         }
         val version = buffer.int
         if (version != VERSION) {
-            Log.e(TAG, "сжатый ассет: неподдерживаемая версия $version")
+            Diag.e(TAG, "сжатый ассет: неподдерживаемая версия", "version" to version)
             return null
         }
         val rawSize = buffer.long
@@ -101,9 +100,9 @@ internal object AssetPack {
         } catch (t: Throwable) {
             // Файла может не быть: у языка нет своей модели — это не ошибка.
             if (t is java.io.FileNotFoundException) {
-                Log.i(TAG, "сжатого ассета $assetName нет")
+                Diag.i(TAG, "сжатого ассета нет", "asset" to assetName)
             } else {
-                Log.e(TAG, "не удалось распаковать $assetName", t)
+                Diag.e(TAG, "не удалось распаковать ассет", t, "asset" to assetName)
             }
             null
         }

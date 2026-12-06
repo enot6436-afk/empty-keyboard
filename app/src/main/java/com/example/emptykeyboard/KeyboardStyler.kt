@@ -27,7 +27,6 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
-import android.util.Log
 import android.util.LruCache
 import android.util.TypedValue
 import android.view.Gravity
@@ -604,7 +603,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             applyWindowBackground()
             if (rebuildIfCapsChanged()) {
                 // Клавиатура пересобрана под новый регистр подписей.
-                Log.d("KB", "keyboard rebuilt for caps mode")
+                Diag.d("KB", "keyboard rebuilt for caps mode")
             }
             val root = service.keyboardRoot ?: return
             applyKeyboardBackground(root)
@@ -676,7 +675,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             appliedStyleRevision = service.styleRevision
             appliedStyleRoot = service.keyboardRoot
         } catch (t: Throwable) {
-            Log.e("KB", "applyThemeToKeyboard failed", t)
+            Diag.e("KB", "applyThemeToKeyboard failed", t)
         }
     }
 
@@ -697,7 +696,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
                 color
             }
         } catch (t: Throwable) {
-            Log.e("KB", "applyWindowBackground failed", t)
+            Diag.e("KB", "applyWindowBackground failed", t)
         }
     }
 
@@ -715,7 +714,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             root.background = buildKeyboardBackground(root.width, root.height)
             scheduleBackgroundUpdate(root)
         } catch (t: Throwable) {
-            Log.e("KB", "applyKeyboardBackground failed", t)
+            Diag.e("KB", "applyKeyboardBackground failed", t)
         }
     }
 
@@ -735,7 +734,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             service.setInputView(newRoot)
             true
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard rebuild failed", t)
+            Diag.e("KB", "keyboard rebuild failed", t)
             false
         }
     }
@@ -935,7 +934,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             backgroundLayoutListener = listener
             root.addOnLayoutChangeListener(listener)
         } catch (t: Throwable) {
-            Log.e("KB", "background layout listener failed", t)
+            Diag.e("KB", "background layout listener failed", t)
         }
     }
 
@@ -950,7 +949,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             view.backgroundTintList = null
             view.background = drawable
         } catch (t: Throwable) {
-            Log.e("KB", "applyThemedBackground failed", t)
+            Diag.e("KB", "applyThemedBackground failed", t)
         }
     }
 
@@ -972,7 +971,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             }
             applyThemedBackground(entry.button, entry.backgroundNormal ?: return)
         } catch (t: Throwable) {
-            Log.e("KB", "failed to cache key background", t)
+            Diag.e("KB", "failed to cache key background", t)
         }
     }
 
@@ -1404,7 +1403,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             view.minimumHeight = 0
             view.gravity = Gravity.CENTER
         } catch (t: Throwable) {
-            Log.e("KB", "applyKeyFont failed", t)
+            Diag.e("KB", "applyKeyFont failed", t)
         }
     }
 
@@ -1511,7 +1510,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             try {
                 entry.button.text = spaceCaption(entry.spec)
             } catch (t: Throwable) {
-                Log.e("KB", "space caption failed", t)
+                Diag.e("KB", "space caption failed", t)
             }
         }
     }
@@ -1538,7 +1537,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
         val icon = try {
             service.getDrawable(res)?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "icon load failed res=$res", t)
+            Diag.e("KB", "icon load failed", t, "res" to res)
             null
         } ?: return null
         icon.colorFilter = PorterDuffColorFilter(keyTextColor(spec), PorterDuff.Mode.SRC_IN)
@@ -1549,7 +1548,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
     private fun applyKeyIcon(button: Button, spec: KeySpec, res: Int, name: String, textFallback: String) {
         val iconView = service.keyIconViews[button]
         if (iconView == null) {
-            Log.d("ICON", "$name imageView missing, text fallback")
+            Diag.d("ICON", "imageView missing, text fallback", "name" to name)
             button.text = textFallback
             return
         }
@@ -1560,18 +1559,23 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             icon = tintedIcon(R.drawable.ic_enter_newline, spec)
         }
         if (icon == null) {
-            Log.d("ICON", "$name drawable missing, text fallback")
+            Diag.d("ICON", "drawable missing, text fallback", "name" to name)
             iconView.setImageDrawable(null)
             button.text = textFallback
             return
         }
         button.text = ""
         iconView.setImageDrawable(icon)
-        Log.d(
+        Diag.d(
             "ICON",
-            "$name res=${service.resources.getResourceEntryName(res)} fallback=$fallback " +
-                "drawable!=null=${icon != null} viewVisible=${iconView.visibility == View.VISIBLE} " +
-                "shown=${iconView.isShown} w=${iconView.width} h=${iconView.height}"
+            "icon applied",
+            "name" to name,
+            "res" to service.resources.getResourceEntryName(res),
+            "fallback" to fallback,
+            "view_visible" to (iconView.visibility == View.VISIBLE),
+            "shown" to iconView.isShown,
+            "w" to iconView.width,
+            "h" to iconView.height
         )
     }
 
@@ -1592,7 +1596,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
         if (label.isNotEmpty()) {
             button.text = label
             service.keyIconViews[button]?.setImageDrawable(null)
-            Log.d("ICON", "enter label present drawable=null")
+            Diag.d("ICON", "enter label present drawable=null")
             return
         }
         val requested = service.inputActions.enterIconRes() ?: R.drawable.ic_enter_newline
@@ -1654,7 +1658,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "press effect failed", t)
+            Diag.e("KB", "press effect failed", t)
         }
     }
 
@@ -1663,7 +1667,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
         try {
             entry.button.translationZ = 0f
         } catch (t: Throwable) {
-            Log.e("KB", "press effect reset failed", t)
+            Diag.e("KB", "press effect reset failed", t)
         }
     }
 

@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
-import android.util.Log
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
@@ -720,7 +719,7 @@ class WallpapersTab(
     private fun saveWorking() {
         val settings = working ?: return
         if (!WallpaperStore.save(activity, settings)) {
-            Log.e("WALLPAPER", "cannot save settings of ${settings.id}")
+            Diag.e("WALLPAPER", "cannot save wallpaper settings", "wallpaper" to settings.id)
         }
     }
 

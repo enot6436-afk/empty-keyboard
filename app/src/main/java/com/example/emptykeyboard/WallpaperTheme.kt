@@ -2,7 +2,6 @@ package com.example.emptykeyboard
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.util.Log
 import androidx.palette.graphics.Palette
 import kotlin.math.roundToInt
 
@@ -31,7 +30,7 @@ internal object WallpaperTheme {
         val palette = try {
             Palette.from(bitmap).maximumColorCount(24).generate()
         } catch (t: Throwable) {
-            Log.e("WALLPAPER", "palette failed", t)
+            Diag.e("WALLPAPER", "palette failed", t)
             null
         } ?: return base
 

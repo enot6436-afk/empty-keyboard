@@ -12,7 +12,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
@@ -81,7 +80,7 @@ internal object WallpaperLoader {
             val file = try {
                 importInto(context, uri, id)
             } catch (t: Throwable) {
-                Log.e("WALLPAPER", "import failed", t)
+                Diag.e("WALLPAPER", "import failed", t)
                 null
             }
             mainHandler.post {
@@ -119,10 +118,10 @@ internal object WallpaperLoader {
         FileOutputStream(file).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        Log.d("WALLPAPER", "saved generated wallpaper ${file.name} (${file.length()} байт)")
+        Diag.d("WALLPAPER", "saved generated wallpaper", "file" to file.name, "bytes" to file.length())
         true
     } catch (t: Throwable) {
-        Log.e("WALLPAPER", "cannot save generated wallpaper $id", t)
+        Diag.e("WALLPAPER", "cannot save generated wallpaper", t, "wallpaper" to id)
         false
     }
 
@@ -172,7 +171,7 @@ internal object WallpaperLoader {
                 val source = WallpaperCache.source(context, id)
                 if (source == null) null else WallpaperTheme.build(source, base, id)
             } catch (t: Throwable) {
-                Log.e("WALLPAPER", "theme build failed", t)
+                Diag.e("WALLPAPER", "theme build failed", t)
                 null
             }
             mainHandler.post { onReady(theme) }
@@ -212,7 +211,7 @@ internal object WallpaperLoader {
             compress(decoded, out)
         }
         decoded.recycle()
-        Log.d("WALLPAPER", "imported wallpaper ${file.name} (${file.length()} байт)")
+        Diag.d("WALLPAPER", "imported wallpaper", "file" to file.name, "bytes" to file.length())
         return file
     }
 
@@ -241,7 +240,11 @@ internal object WallpaperLoader {
                 lastError = t
             }
         }
-        Log.e("WALLPAPER", "cannot open $uri", lastError)
+        if (lastError != null) {
+            Diag.e("WALLPAPER", "cannot open", lastError, "uri_len" to uri.toString().length)
+        } else {
+            Diag.e("WALLPAPER", "cannot open", "uri_len" to uri.toString().length)
+        }
         return null
     }
 }
@@ -441,7 +444,7 @@ internal object WallpaperCache {
                 options.outWidth to options.outHeight
             }
         } catch (t: Throwable) {
-            Log.e("WALLPAPER", "cannot read bounds of ${file.name}", t)
+            Diag.e("WALLPAPER", "cannot read bounds", t, "file" to file.name)
             null
         }
     }
@@ -454,7 +457,7 @@ internal object WallpaperCache {
         }
         BitmapFactory.decodeFile(file.absolutePath, options)
     } catch (t: Throwable) {
-        Log.e("WALLPAPER", "cannot decode ${file.name}", t)
+        Diag.e("WALLPAPER", "cannot decode", t, "file" to file.name)
         null
     }
 

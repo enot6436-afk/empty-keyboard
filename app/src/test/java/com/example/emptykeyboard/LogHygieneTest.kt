@@ -6,20 +6,20 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Гигиена диагностики (P1): пользовательский текст не должен попадать в Logcat.
+ * Гигиена диагностики (P1/BK-03): пользовательский текст и Throwable не должны
+ * попадать в Logcat мимо Diag.
  *
  * Тест статически сканирует исходники. Он не заменяет ручную проверку,
- * но ловит случайный возврат `Log.d("commit " + text)` и подобные утечки.
+ * но ловит случайный возврат `Log.d(...)`, передачу Throwable в Log.* и
+ * интерполяцию пользовательских значений в строках логирования.
  */
 class LogHygieneTest {
 
     private val root = File("src/main/java/com/example/emptykeyboard")
-    private val p1Files = listOf(
-        "InputActions.kt",
-        "KeyboardTouchHandler.kt",
-        "SuggestionPipeline.kt",
-        "EmptyKeyboardService.kt",
-        "Diag.kt"
+
+    /** Единственный разрешённый сток прямых Log.* — реализация Diag. */
+    private val allowedLogFiles = mapOf(
+        "Diag.kt" to "сток логов: Diag — единственная обёртка над android.util.Log"
     )
 
     private val sensitiveTokens = listOf(
@@ -28,18 +28,89 @@ class LogHygieneTest {
         "secret", "key", "message"
     )
 
-    private val allowedFiles = setOf("Diag.kt")
+    private val sensitiveLogPatterns = sensitiveTokens.flatMap { token ->
+        listOf(
+            Regex("""$token\s*=\s*\$"""),
+            Regex("""\$\{[^}]*\b$token\b[^}]*\}"""),
+            Regex(""""\s*\+\s*$token\b"""),
+            Regex(""""\s*\+\s*[A-Za-z_][\w.]*\b$token\b""")
+        )
+    } + listOf(
+        Regex("""commit\s*"\s*\+\s*text\b"""),
+        Regex("""suggestion\.text"""),
+        Regex("""spec\.label""", RegexOption.LITERAL)
+    )
 
     @Test
-    fun p1FilesDoNotUseAndroidLogDirectly() {
-        for (name in p1Files) {
-            if (name in allowedFiles) continue
-            val source = File(root, name).readText()
-            assertFalse(
-                "$name не должен использовать android.util.Log напрямую",
-                source.contains("android.util.Log") || Regex("""\bLog\.[vdiwe]\(""").containsMatchIn(source)
-            )
+    fun prodSourcesDoNotUseAndroidLogDirectlyOutsideAllowlist() {
+        val violations = mutableListOf<String>()
+        for (file in SourceScan.files()) {
+            val name = file.name
+            val source = SourceScan.stripComments(file.readText())
+            val usesImport = source.contains("android.util.Log")
+            val calls = SourceScan.logCalls(source, includeDiag = false)
+            if (!usesImport && calls.isEmpty()) continue
+            val reason = allowedLogFiles[name]
+            if (reason != null) continue
+            if (usesImport) {
+                violations.add("$name: прямой import android.util.Log вне allowlist")
+            }
+            for (call in calls) {
+                violations.add("$name:${call.line}: прямой Log.${call.level} вне allowlist: ${oneLine(call.text)}")
+            }
         }
+        assertTrue(
+            "Прямой android.util.Log/Log.* запрещён вне allowlist (${allowedLogFiles.keys}). " +
+                "Используй Diag.*.\n" + violations.joinToString("\n"),
+            violations.isEmpty()
+        )
+    }
+
+    @Test
+    fun directLogCallsDoNotPassThrowableOutsideAllowlist() {
+        val violations = mutableListOf<String>()
+        for (file in SourceScan.files()) {
+            val name = file.name
+            if (allowedLogFiles.containsKey(name)) continue
+            val source = file.readText()
+            for (call in SourceScan.logCalls(source, includeDiag = false)) {
+                if (call.args.size < 3) continue
+                val third = call.args[2].trim()
+                if (isStringLiteral(third) || third == "null") continue
+                violations.add(
+                    "$name:${call.line}: прямой Log.${call.level} передаёт Throwable/не-литерал третьим аргументом " +
+                        "(${oneLine(third)}). Разрешена только безопасная форма Diag.e(tag,event,t): ${oneLine(call.text)}"
+                )
+            }
+        }
+        assertTrue(
+            "Прямой Log.* с Throwable запрещён: Throwable.toString() может содержать message. " +
+                "Используй Diag.e(tag, event, t).\n" + violations.joinToString("\n"),
+            violations.isEmpty()
+        )
+    }
+
+    @Test
+    fun logCallsDoNotInterpolateSensitiveValues() {
+        val violations = mutableListOf<String>()
+        for (file in SourceScan.files()) {
+            val source = file.readText()
+            for (call in SourceScan.logCalls(source, includeDiag = true)) {
+                for (pattern in sensitiveLogPatterns) {
+                    val match = pattern.find(call.text) ?: continue
+                    violations.add(
+                        "${file.name}:${call.line}: подозрительная подстановка пользовательских данных " +
+                            "(${match.value.trim()}) в ${call.kind}.${call.level}: ${oneLine(call.text)}"
+                    )
+                }
+            }
+        }
+        assertTrue(
+            "Вызовы Log.*/Diag.* не должны интерполировать/склеивать пользовательский текст. " +
+                "Передавай только имена событий и безопасные поля (числа/флаги/enum/len/size).\n" +
+                violations.joinToString("\n"),
+            violations.isEmpty()
+        )
     }
 
     @Test
@@ -67,37 +138,6 @@ class LogHygieneTest {
     }
 
     @Test
-    fun p1LogsDoNotContainSensitiveInterpolation() {
-        // Ловим паттерны вида Diag.d(... "prefix=$prefix" ...) и "text=" + text
-        val badPatterns = listOf(
-            Regex("""prefix\s*=\s*\$"""),
-            Regex("""context\s*=\s*\$"""),
-            Regex("""word\s*=\s*\$"""),
-            Regex("""text\s*=\s*\$"""),
-            Regex("""token\s*=\s*\$"""),
-            Regex("""label\s*=\s*\$"""),
-            Regex("""original\s*=\s*\$"""),
-            Regex("""replacement\s*=\s*\$"""),
-            Regex("""composing\s*=\s*\$"""),
-            Regex("""cursor\s*=\s*\$"""),
-            Regex("""password\s*=\s*\$"""),
-            Regex("""commit\s*"\s*\+\s*text\b"""),
-            Regex("""suggestion\.text"""),
-            Regex("""spec\.label""", RegexOption.LITERAL)
-        )
-        for (name in p1Files) {
-            if (name in allowedFiles) continue
-            val source = File(root, name).readText()
-            for (pattern in badPatterns) {
-                assertFalse(
-                    "$name содержит подозрительный лог-паттерн: ${pattern.pattern}",
-                    pattern.containsMatchIn(source)
-                )
-            }
-        }
-    }
-
-    @Test
     fun proguardStripsDebugAndInfoLogs() {
         val rules = File("proguard-rules.pro").readText()
         assertTrue("R8 должен вырезать Log.v", rules.contains("public static int v(...);"))
@@ -106,4 +146,11 @@ class LogHygieneTest {
         assertFalse("R8 не должен вырезать Log.e", rules.contains("public static int e(...);"))
         assertFalse("R8 не должен вырезать Log.w", rules.contains("public static int w(...);"))
     }
+
+    private fun isStringLiteral(arg: String): Boolean {
+        val t = arg.trim()
+        return (t.startsWith("\"") && t.endsWith("\"")) || (t.startsWith("\"\"\"") && t.endsWith("\"\"\""))
+    }
+
+    private fun oneLine(text: String): String = text.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
 }

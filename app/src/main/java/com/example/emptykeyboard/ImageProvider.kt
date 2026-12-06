@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.SystemClock
-import android.util.Log
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -105,14 +104,14 @@ private object PollinationsFreeProvider : ImageProvider {
             val result = httpGet(url, bearer = null, READ_TIMEOUT_MS)
             if ((result.code == 402 || result.code == 429) && limitRetries < 3) {
                 val retrySeconds = (result.retryAfterSeconds ?: 20L).coerceIn(2L, 120L)
-                Log.d("WALLPAPER_GEN", "free limit hit, waiting ${retrySeconds}s")
+                Diag.d("WALLPAPER_GEN", "free limit hit, waiting", "retry_s" to retrySeconds)
                 sleepInterruptibly(retrySeconds * 1000L + 500L)
                 synchronized(this) { lastRequestAt = SystemClock.elapsedRealtime() }
                 limitRetries++
                 continue
             }
             if ((result.code == 503 || result.code == 502 || result.code == 504) && busyRetries < 3) {
-                Log.d("WALLPAPER_GEN", "free service busy, retry ${busyRetries + 1}")
+                Diag.d("WALLPAPER_GEN", "free service busy, retry", "retry" to (busyRetries + 1))
                 sleepInterruptibly(8_000L)
                 busyRetries++
                 continue
@@ -124,7 +123,7 @@ private object PollinationsFreeProvider : ImageProvider {
             if (bitmap.looksBlank()) {
                 bitmap.recycle()
                 if (blankRetries < 1) {
-                    Log.w("WALLPAPER_GEN", "free service returned a blank frame, retrying")
+                    Diag.w("WALLPAPER_GEN", "free service returned a blank frame, retrying")
                     blankRetries++
                     seed += 7919L
                     continue
@@ -183,7 +182,7 @@ private object PollinationsKeyProvider : ImageProvider {
             if (bitmap.looksBlank()) {
                 bitmap.recycle()
                 if (blankRetries < 1) {
-                    Log.w("WALLPAPER_GEN", "key service returned a blank frame, retrying")
+                    Diag.w("WALLPAPER_GEN", "key service returned a blank frame, retrying")
                     blankRetries++
                     seed += 7919L
                     continue
@@ -216,7 +215,7 @@ private class HttpResult(
         val bitmap = try {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         } catch (t: Throwable) {
-            Log.e("WALLPAPER_GEN", "decode failed", t)
+            Diag.e("WALLPAPER_GEN", "decode failed", t)
             null
         }
         if (bitmap == null) {

@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.OpenableColumns
-import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
@@ -125,7 +124,7 @@ internal class KeySounds(private val context: Context) {
             try {
                 ensurePrepared()
             } catch (t: Throwable) {
-                Log.e(TAG, "preload failed", t)
+                Diag.e(TAG, "preload failed", t)
             }
         }
     }
@@ -168,7 +167,7 @@ internal class KeySounds(private val context: Context) {
                 (rateBase * pitchVariation()).coerceIn(0.5f, 2.0f)
             )
         } catch (t: Throwable) {
-            Log.e(TAG, "play failed", t)
+            Diag.e(TAG, "play failed", t)
         }
     }
 
@@ -178,7 +177,7 @@ internal class KeySounds(private val context: Context) {
             try {
                 ensurePrepared()
             } catch (t: Throwable) {
-                Log.e(TAG, "prepare failed", t)
+                Diag.e(TAG, "prepare failed", t)
             }
             if (released) return@execute
             val sampleId = synchronized(lock) {
@@ -190,7 +189,7 @@ internal class KeySounds(private val context: Context) {
             try {
                 poolRef.play(sampleId, vol, vol, 1, 0, 1.0f)
             } catch (t: Throwable) {
-                Log.e(TAG, "preview failed", t)
+                Diag.e(TAG, "preview failed", t)
             }
         }
     }
@@ -211,7 +210,7 @@ internal class KeySounds(private val context: Context) {
                 ensurePrepared()
                 importInternal(uri)
             } catch (t: Throwable) {
-                Log.e(TAG, "import failed", t)
+                Diag.e(TAG, "import failed", t)
                 false
             }
             if (!released) mainHandler.post { onDone(ok) }
@@ -268,14 +267,14 @@ internal class KeySounds(private val context: Context) {
                     try {
                         KeySoundSynth.writeWav(file, KeySoundSynth.generate(set.id, kind))
                     } catch (t: Throwable) {
-                        Log.e(TAG, "synth failed for " + set.id, t)
+                        Diag.e(TAG, "synth failed", t, "set" to set.id)
                     }
                 }
             }
             try {
                 versionFile.writeText(KeySoundSynth.VERSION.toString())
             } catch (t: Throwable) {
-                Log.e(TAG, "version write failed", t)
+                Diag.e(TAG, "version write failed", t)
             }
         }
         val newPool = SoundPool.Builder()
@@ -308,7 +307,7 @@ internal class KeySounds(private val context: Context) {
                 try {
                     loaded[key(set.id, kind)] = newPool.load(file.absolutePath, 1)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "load failed for " + set.id, t)
+                    Diag.e(TAG, "load failed", t, "set" to set.id)
                 }
             }
         }
@@ -320,7 +319,7 @@ internal class KeySounds(private val context: Context) {
                     loaded[key(KeySoundSets.CUSTOM_ID, kind)] = customId
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "custom load failed", t)
+                Diag.e(TAG, "custom load failed", t)
             }
         }
         synchronized(lock) {
@@ -354,7 +353,7 @@ internal class KeySounds(private val context: Context) {
         val input = try {
             context.contentResolver.openInputStream(uri)
         } catch (t: Throwable) {
-            Log.e(TAG, "open failed", t)
+            Diag.e(TAG, "open failed", t)
             null
         } ?: return false
         input.use { stream ->
@@ -393,7 +392,7 @@ internal class KeySounds(private val context: Context) {
         val newId = try {
             poolRef.load(target.absolutePath, 1)
         } catch (t: Throwable) {
-            Log.e(TAG, "custom reload failed", t)
+            Diag.e(TAG, "custom reload failed", t)
             return true
         }
         synchronized(lock) {

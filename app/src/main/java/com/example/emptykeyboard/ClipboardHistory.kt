@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Looper
-import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -137,7 +136,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         try {
             clipboardManager()?.addPrimaryClipChangedListener(clipChangedListener)
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard listener registration failed", t)
+            Diag.e("KB", "clipboard listener registration failed", t)
         }
     }
 
@@ -148,7 +147,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         try {
             clipboardManager()?.removePrimaryClipChangedListener(clipChangedListener)
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard listener removal failed", t)
+            Diag.e("KB", "clipboard listener removal failed", t)
         }
     }
 
@@ -255,7 +254,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             }
             addText(read.text)
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard change failed", t)
+            Diag.e("KB", "clipboard change failed", t)
         }
     }
 
@@ -348,7 +347,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         val clip = try {
             manager.primaryClip
         } catch (t: Throwable) {
-            Log.e("KB", "primary clip read failed", t)
+            Diag.e("KB", "primary clip read failed", t)
             null
         } ?: return null
         if (clip.itemCount <= 0) return null
@@ -358,13 +357,13 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         val item = try {
             clip.getItemAt(0)
         } catch (t: Throwable) {
-            Log.e("KB", "clip item read failed", t)
+            Diag.e("KB", "clip item read failed", t)
             null
         } ?: return null
         val text = try {
             item.coerceToText(service).toString()
         } catch (t: Throwable) {
-            Log.e("KB", "clip text read failed", t)
+            Diag.e("KB", "clip text read failed", t)
             ""
         }
         val trimmed = text.trim().takeIf { it.isNotEmpty() } ?: return null
@@ -406,7 +405,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
     private fun clipboardManager(): ClipboardManager? = try {
         service.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     } catch (t: Throwable) {
-        Log.e("KB", "clipboard service unavailable", t)
+        Diag.e("KB", "clipboard service unavailable", t)
         null
     }
 
@@ -419,7 +418,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             try {
                 listener()
             } catch (t: Throwable) {
-                Log.e("KB", "clipboard listener failed", t)
+                Diag.e("KB", "clipboard listener failed", t)
             }
         }
     }
@@ -434,7 +433,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             try {
                 listener(text)
             } catch (t: Throwable) {
-                Log.e("KB", "clipboard capture listener failed", t)
+                Diag.e("KB", "clipboard capture listener failed", t)
             }
         }
     }
@@ -463,7 +462,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
                 recentItems.removeAt(recentItems.size - 1)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard history load failed", t)
+            Diag.e("KB", "clipboard history load failed", t)
         }
     }
 
@@ -477,7 +476,7 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             }
             prefs.edit().putString(KEY_ITEMS, array.toString()).apply()
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard history save failed", t)
+            Diag.e("KB", "clipboard history save failed", t)
         }
     }
 

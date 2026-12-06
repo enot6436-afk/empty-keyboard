@@ -24,7 +24,6 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
 import android.text.TextWatcher
-import android.util.Log
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
@@ -183,7 +182,7 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this, R.string.snippets_export_done, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("SNIPPET", "export failed", t)
+            Diag.e("SNIPPET", "export failed", t)
             Toast.makeText(this, R.string.snippets_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -214,7 +213,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
         } catch (t: Throwable) {
-            Log.e("SNIPPET", "import failed", t)
+            Diag.e("SNIPPET", "import failed", t)
             Toast.makeText(this, R.string.snippets_import_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -247,7 +246,7 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this, "Тема экспортирована", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("THEME", "export failed", t)
+            Diag.e("THEME", "export failed", t)
             Toast.makeText(this, "Не удалось экспортировать тему", Toast.LENGTH_SHORT).show()
         }
     }
@@ -276,7 +275,7 @@ class MainActivity : AppCompatActivity() {
             themesTab?.refreshAfterImport()
             Toast.makeText(this, "Импортирована тема: ${stored.name}", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("THEME", "import failed", t)
+            Diag.e("THEME", "import failed", t)
             Toast.makeText(this, "Не удалось импортировать тему", Toast.LENGTH_SHORT).show()
         }
     }
@@ -688,7 +687,7 @@ class MainActivity : AppCompatActivity() {
             }
             startActivity(intent)
         } catch (t: Throwable) {
-            Log.e("KB", "open app settings failed", t)
+            Diag.e("KB", "open app settings failed", t)
         }
     }
 
@@ -739,7 +738,7 @@ class MainActivity : AppCompatActivity() {
             mediaPermissionLauncher.launch(mediaReadPermission())
             sharedPrefs.edit().putBoolean(PREF_SCREENSHOT_PERMISSION_ASKED, true).apply()
         } catch (t: Throwable) {
-            Log.e("KB", "gallery permission request failed", t)
+            Diag.e("KB", "gallery permission request failed", t)
         }
     }
 
@@ -800,7 +799,7 @@ class MainActivity : AppCompatActivity() {
         val settings = try {
             WallpaperStore.current(this)
         } catch (t: Throwable) {
-            Log.e("WALLPAPER", "cannot read wallpaper settings", t)
+            Diag.e("WALLPAPER", "cannot read wallpaper settings", t)
             null
         } ?: return
         WallpaperLoader.prepareAsync(this, settings) { bitmap ->
@@ -839,7 +838,7 @@ class MainActivity : AppCompatActivity() {
                 val imm = getSystemService(InputMethodManager::class.java)
                 imm?.showInputMethodPicker()
             } catch (t: Throwable) {
-                Log.e("KB", "showInputMethodPicker failed", t)
+                Diag.e("KB", "showInputMethodPicker failed", t)
             }
         }
 
@@ -976,7 +975,7 @@ class MainActivity : AppCompatActivity() {
             stream.use { output -> UserModelStore.export(this, output) }
             Toast.makeText(this, R.string.main_learned_export_done, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("KB", "export user model failed", t)
+            Diag.e("KB", "export user model failed", t)
             Toast.makeText(this, R.string.main_learned_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -993,7 +992,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
         } catch (t: Throwable) {
-            Log.e("KB", "import user model failed", t)
+            Diag.e("KB", "import user model failed", t)
             Toast.makeText(this, R.string.main_learned_import_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -1077,7 +1076,7 @@ class MainActivity : AppCompatActivity() {
             // показать диалог, спросим при следующем показе приложения.
             sharedPrefs.edit().putBoolean(PREF_SCREENSHOT_PERMISSION_ASKED, true).apply()
         } catch (t: Throwable) {
-            Log.e("KB", "screenshot permission request failed", t)
+            Diag.e("KB", "screenshot permission request failed", t)
         }
     }
 
@@ -1106,7 +1105,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 SuggestionDebugPanel.show(this)
             } catch (t: Throwable) {
-                Log.e("KB", "отладочная панель не открылась", t)
+                Diag.e("KB", "отладочная панель не открылась", t)
             }
             true
         }
@@ -1221,7 +1220,7 @@ class MainActivity : AppCompatActivity() {
             val target = android.content.ComponentName(this, EmptyKeyboardService::class.java)
             imm.enabledInputMethodList.any { it.id == target.flattenToShortString() }
         } catch (t: Throwable) {
-            Log.e("KB", "enabledInputMethodList failed", t)
+            Diag.e("KB", "enabledInputMethodList failed", t)
             false
         }
     }
@@ -1236,7 +1235,7 @@ class MainActivity : AppCompatActivity() {
             val target = android.content.ComponentName(this, EmptyKeyboardService::class.java)
             android.content.ComponentName.unflattenFromString(current) == target
         } catch (t: Throwable) {
-            Log.e("KB", "DEFAULT_INPUT_METHOD failed", t)
+            Diag.e("KB", "DEFAULT_INPUT_METHOD failed", t)
             false
         }
     }
@@ -2070,7 +2069,7 @@ class MainActivity : AppCompatActivity() {
         try {
             soundFileLauncher.launch("audio/*")
         } catch (t: Throwable) {
-            Log.e("KB", "sound picker failed", t)
+            Diag.e("KB", "sound picker failed", t)
             Toast.makeText(this, R.string.sounds_custom_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -3255,7 +3254,7 @@ class MainActivity : AppCompatActivity() {
                 vibrator?.vibrate(milliseconds)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "editor vibration failed", t)
+            Diag.e("KB", "editor vibration failed", t)
         }
     }
 

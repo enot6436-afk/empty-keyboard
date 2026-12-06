@@ -13,7 +13,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.text.TextUtils
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -154,7 +153,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             button.setOnClickListener { toggle() }
             updateAvailability()
         } catch (t: Throwable) {
-            Log.e("KB", "voice input attach failed", t)
+            Diag.e("KB", "voice input attach failed", t)
         }
     }
 
@@ -204,7 +203,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             recording = true
             showPanel()
         } catch (t: Throwable) {
-            Log.e("KB", "speech recognition start failed", t)
+            Diag.e("KB", "speech recognition start failed", t)
             recording = false
             hidePanel()
             showToast(service.getString(R.string.voice_unavailable))
@@ -255,7 +254,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "voice input theme failed", t)
+            Diag.e("KB", "voice input theme failed", t)
         }
     }
 
@@ -266,7 +265,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         try {
             recognizer?.cancel()
         } catch (t: Throwable) {
-            Log.e("KB", "speech recognition cancel failed", t)
+            Diag.e("KB", "speech recognition cancel failed", t)
         }
         hidePanel()
     }
@@ -284,7 +283,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
                 val offline = try {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(service)
                 } catch (t: Throwable) {
-                    Log.e("KB", "on-device recognizer create failed", t)
+                    Diag.e("KB", "on-device recognizer create failed", t)
                     null
                 }
                 if (offline != null) {
@@ -302,7 +301,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             currentMode = actual
             return engine
         } catch (t: Throwable) {
-            Log.e("KB", "speech recognizer create failed", t)
+            Diag.e("KB", "speech recognizer create failed", t)
             destroyRecognizer()
             return null
         }
@@ -325,7 +324,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         try {
             recognizer?.destroy()
         } catch (t: Throwable) {
-            Log.e("KB", "speech recognizer destroy failed", t)
+            Diag.e("KB", "speech recognizer destroy failed", t)
         }
         recognizer = null
         currentMode = null
@@ -354,7 +353,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             engine.startListening(buildIntent())
             showPanel()
         } catch (t: Throwable) {
-            Log.e("KB", "speech recognition retry failed", t)
+            Diag.e("KB", "speech recognition retry failed", t)
             recording = false
             hidePanel()
             showToast(service.getString(R.string.voice_unavailable))
@@ -400,7 +399,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
             }
             service.startActivity(intent)
         } catch (t: Throwable) {
-            Log.e("KB", "mic permission screen open failed", t)
+            Diag.e("KB", "mic permission screen open failed", t)
             showToast(service.getString(R.string.voice_open_permission_failed))
         }
     }
@@ -465,7 +464,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         try {
             Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("KB", "voice toast failed", t)
+            Diag.e("KB", "voice toast failed", t)
         }
     }
 
@@ -496,7 +495,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
 
         override fun onError(error: Int) {
             if (!isCurrent()) return
-            Log.e("KB", "speech recognition error " + error)
+            Diag.e("KB", "speech recognition error", "error" to error)
             if (currentMode == VoiceRecognition.Mode.OFFLINE && canFallbackToOnline(error)) {
                 // Офлайновый движок не справился: пробуем через сеть.
                 service.uiHandler.post { retryOnline() }

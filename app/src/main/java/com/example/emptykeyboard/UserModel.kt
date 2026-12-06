@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import com.example.emptykeyboard.EmptyKeyboardService.Language
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -463,18 +462,18 @@ internal class UserModel(private val context: Context, private val language: Lan
             }
             if (current == stamp) return
             if (!target.exists() || target.length() <= 0L) {
-                Log.i(TAG, "модель ${code(language)} очищена — забываем выученное")
+                Diag.i(TAG, "модель очищена — забываем выученное", "language" to language)
                 clearLocked()
                 stamp = current
                 return
             }
-            Log.i(TAG, "модель ${code(language)} изменилась на диске — подхватываем")
+            Diag.i(TAG, "модель изменилась на диске — подхватываем", "language" to language)
             try {
                 DataInputStream(BufferedInputStream(target.inputStream())).use { input ->
                     mergeLocked(readModel(input))
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "не удалось перечитать модель ${code(language)}", t)
+                Diag.e(TAG, "не удалось перечитать модель ${code(language)}", t)
             }
             stamp = current
         }
@@ -493,7 +492,7 @@ internal class UserModel(private val context: Context, private val language: Lan
                         mergeLocked(readModel(input))
                     }
                 } catch (t: Throwable) {
-                    Log.e(TAG, "не удалось прочитать модель ${code(language)}", t)
+                    Diag.e(TAG, "не удалось прочитать модель ${code(language)}", t)
                 }
             }
             val temporary = File(target.parentFile, target.name + ".tmp")
@@ -509,7 +508,7 @@ internal class UserModel(private val context: Context, private val language: Lan
                 lastSave = System.currentTimeMillis()
                 stamp = stampOf(target)
             } catch (t: Throwable) {
-                Log.e(TAG, "не удалось сохранить модель ${code(language)}", t)
+                Diag.e(TAG, "не удалось сохранить модель ${code(language)}", t)
                 temporary.delete()
             }
         }
@@ -539,13 +538,15 @@ internal class UserModel(private val context: Context, private val language: Lan
             DataInputStream(BufferedInputStream(target.inputStream())).use { input ->
                 mergeLocked(readModel(input))
             }
-            Log.i(
+            Diag.i(
                 TAG,
-                "модель ${code(language)} загружена: срезов=${sizes()}, " +
-                    "вводов=${eventCount().toInt()}"
+                "модель загружена",
+                "language" to language,
+                "slices" to sizes(),
+                "events" to eventCount().toInt()
             )
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось прочитать модель ${code(language)}", t)
+            Diag.e(TAG, "не удалось прочитать модель ${code(language)}", t)
             clearLocked()
         }
     }
@@ -745,7 +746,7 @@ internal class UserModel(private val context: Context, private val language: Lan
             stat.lastSeen = input.readLong()
             pending[word] = stat
         }
-        Log.i(TAG, "модель ${code(language)} переносится в срезы по типу контекста")
+        Diag.i(TAG, "модель переносится в срезы по типу контекста", "language" to language)
         return InputContextType.LEARNING.map { type ->
             SliceData(
                 type = type,
@@ -766,7 +767,7 @@ internal class UserModel(private val context: Context, private val language: Lan
         val slices = try {
             DataInputStream(BufferedInputStream(input)).use { data -> readModel(data) }
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось разобрать модель ${code(language)}", t)
+            Diag.e(TAG, "не удалось разобрать модель ${code(language)}", t)
             return false
         }
         synchronized(lock) {
@@ -816,7 +817,7 @@ internal object UserModelStore {
         for (language in Language.entries) {
             val file = modelFile(context, language)
             if (file.exists() && !file.delete()) {
-                Log.w(TAG, "не удалось удалить ${file.name}")
+                Diag.w(TAG, "не удалось удалить модель", "file" to file.name)
             }
         }
     }
@@ -863,7 +864,7 @@ internal object UserModelStore {
             }
             true
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось прочитать выгрузку", t)
+            Diag.e(TAG, "не удалось прочитать выгрузку", t)
             false
         }
         if (!ok) return false
@@ -871,7 +872,7 @@ internal object UserModelStore {
             if (blob.isEmpty()) continue
             val model = UserModel(context, language)
             if (!model.mergeFrom(blob.inputStream())) return false
-            Log.i(TAG, "модель ${UserModel.code(language)} загружена из файла")
+            Diag.i(TAG, "модель загружена из файла", "language" to language)
         }
         return true
     }

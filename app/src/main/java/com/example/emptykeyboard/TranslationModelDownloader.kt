@@ -3,7 +3,6 @@ package com.example.emptykeyboard
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
@@ -70,7 +69,7 @@ internal class TranslationModelDownloader(private val context: Context) {
                 }
         } catch (t: Throwable) {
             stopProgressWatch()
-            Log.e("KB", "translation model download failed", t)
+            Diag.e("KB", "translation model download failed", t)
             listener.onFailure(language, t as? Exception ?: RuntimeException(t))
         }
     }
@@ -97,7 +96,7 @@ internal class TranslationModelDownloader(private val context: Context) {
                     listener.onDeleteFailure(language, error)
                 }
         } catch (t: Throwable) {
-            Log.e("KB", "translation model delete failed", t)
+            Diag.e("KB", "translation model delete failed", t)
             listener.onDeleteFailure(language, t as? Exception ?: RuntimeException(t))
         }
     }
@@ -117,7 +116,7 @@ internal class TranslationModelDownloader(private val context: Context) {
                     }
                     listener.onProgress(percent, bytes)
                 } catch (t: Throwable) {
-                    Log.e("KB", "translation progress failed", t)
+                    Diag.e("KB", "translation progress failed", t)
                 }
                 handler.postDelayed(this, PROGRESS_INTERVAL_MS)
             }

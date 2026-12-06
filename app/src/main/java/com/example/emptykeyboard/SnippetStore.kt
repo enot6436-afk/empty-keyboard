@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import java.io.File
 import java.util.UUID
 
@@ -96,7 +95,7 @@ internal object SnippetStore {
         val dir = dir(context)
         val ok = SnippetFiles.write(dir, snippets)
         if (!ok) {
-            Log.e("SNIPPET", "не удалось записать список сниппетов")
+            Diag.e("SNIPPET", "не удалось записать список сниппетов")
             return false
         }
         val file = File(dir, SnippetFiles.FILE_NAME)

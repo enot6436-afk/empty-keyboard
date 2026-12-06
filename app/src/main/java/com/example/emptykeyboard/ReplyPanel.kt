@@ -5,7 +5,6 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
 import android.text.style.RelativeSizeSpan
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -120,12 +119,12 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
                 try {
                     toggle()
                 } catch (t: Throwable) {
-                    Log.e("KB", "reply panel toggle failed", t)
+                    Diag.e("KB", "reply panel toggle failed", t)
                 }
             }
             updateAvailability()
         } catch (t: Throwable) {
-            Log.e("KB", "reply panel attach failed", t)
+            Diag.e("KB", "reply panel attach failed", t)
         }
     }
 
@@ -144,7 +143,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
         try {
             executor.shutdownNow()
         } catch (t: Throwable) {
-            Log.e("KB", "reply executor shutdown failed", t)
+            Diag.e("KB", "reply executor shutdown failed", t)
         }
     }
 
@@ -206,7 +205,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
             }
             render()
         } catch (t: Throwable) {
-            Log.e("KB", "reply panel theme failed", t)
+            Diag.e("KB", "reply panel theme failed", t)
         }
     }
 
@@ -261,7 +260,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
         val selected = try {
             ic?.getSelectedText(0)?.toString().orEmpty()
         } catch (t: Throwable) {
-            Log.e("KB", "reply selection read failed", t)
+            Diag.e("KB", "reply selection read failed", t)
             ""
         }
         if (selected.isNotBlank()) {
@@ -272,7 +271,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
         val clip = try {
             service.clipboardHistory.currentText()
         } catch (t: Throwable) {
-            Log.e("KB", "reply clipboard read failed", t)
+            Diag.e("KB", "reply clipboard read failed", t)
             null
         }
         if (!clip.isNullOrBlank()) {
@@ -530,7 +529,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
                     render()
                 }
             } catch (t: Throwable) {
-                Log.e("KB", "reply request failed", t)
+                Diag.e("KB", "reply request failed", t)
                 service.uiHandler.post {
                     if (id != requestId) return@post
                     mode = Mode.READY
@@ -560,7 +559,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
             }
             service.startActivity(intent)
         } catch (t: Throwable) {
-            Log.e("KB", "reply settings open failed", t)
+            Diag.e("KB", "reply settings open failed", t)
             showToast(service.getString(R.string.reply_open_failed))
         }
     }
@@ -569,7 +568,7 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
         try {
             Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("KB", "reply toast failed", t)
+            Diag.e("KB", "reply toast failed", t)
         }
     }
 }

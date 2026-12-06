@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import java.io.File
 
 /**
@@ -74,7 +73,7 @@ internal object ThemeStore {
             else -> fallback()
         }
     } catch (t: Throwable) {
-        Log.e("THEME", "current failed", t)
+        Diag.e("THEME", "current failed", t)
         fallback()
     }
 
@@ -92,7 +91,7 @@ internal object ThemeStore {
                 .orEmpty()
             names.mapNotNull { name -> readBuiltIn(context, name) }
         } catch (t: Throwable) {
-            Log.e("THEME", "built-in themes failed", t)
+            Diag.e("THEME", "built-in themes failed", t)
             emptyList()
         }
         builtInCache = loaded
@@ -105,7 +104,7 @@ internal object ThemeStore {
         val loaded = try {
             ThemeFiles.readAll(userThemeDir(context))
         } catch (t: Throwable) {
-            Log.e("THEME", "user themes failed", t)
+            Diag.e("THEME", "user themes failed", t)
             emptyList()
         }
         userCache = loaded
@@ -138,20 +137,20 @@ internal object ThemeStore {
         // выбирается, а клавиатура остаётся на теме профиля.
         disableProfilesIfNeeded(context)
         prefs(context).edit().putString(KEY_THEME_ID, BUILT_IN_PREFIX + id).apply()
-        Log.d("THEME", "Selected built-in theme: $id")
+        Diag.d("THEME", "Selected built-in theme", "theme" to id)
     }
 
     /** Выбрать тему пользователя. */
     fun selectUser(context: Context, id: String) {
         disableProfilesIfNeeded(context)
         prefs(context).edit().putString(KEY_THEME_ID, USER_PREFIX + id).apply()
-        Log.d("THEME", "Selected user theme: $id")
+        Diag.d("THEME", "Selected user theme", "theme" to id)
     }
 
     private fun disableProfilesIfNeeded(context: Context) {
         if (ThemeProfiles.isEnabled(context)) {
             ThemeProfiles.setEnabled(context, false)
-            Log.d("THEME", "Profiles disabled by manual theme selection")
+            Diag.d("THEME", "Profiles disabled by manual theme selection")
         }
     }
 
@@ -167,9 +166,9 @@ internal object ThemeStore {
         if (ThemeFiles.write(userThemeDir(context), stored)) {
             userCache = null
             selectUser(context, stored.id)
-            Log.d("THEME", "Saved user theme: ${stored.id}")
+            Diag.d("THEME", "Saved user theme", "theme" to stored.id)
         } else {
-            Log.e("THEME", "cannot save user theme: ${stored.id}")
+            Diag.e("THEME", "cannot save user theme", "theme" to stored.id)
         }
         return stored
     }
@@ -179,7 +178,7 @@ internal object ThemeStore {
         if (ThemeFiles.delete(userThemeDir(context), id)) {
             userCache = null
             if (selectedId(context) == USER_PREFIX + id) selectBuiltIn(context, fallback().id)
-            Log.d("THEME", "Deleted user theme: $id")
+            Diag.d("THEME", "Deleted user theme", "theme" to id)
         }
     }
 
@@ -225,7 +224,7 @@ internal object ThemeStore {
                     isCustom = true
                 )
                 if (!ThemeFiles.write(dir, stored)) {
-                    Log.e("THEME", "cannot migrate theme $oldId")
+                    Diag.e("THEME", "cannot migrate theme", "theme" to oldId)
                 }
             }
 
@@ -239,9 +238,9 @@ internal object ThemeStore {
             }
             editor.apply()
             userCache = null
-            if (legacy.isNotEmpty()) Log.d("THEME", "Migrated ${legacy.size} legacy themes")
+            if (legacy.isNotEmpty()) Diag.d("THEME", "Migrated legacy themes", "count" to legacy.size)
         } catch (t: Throwable) {
-            Log.e("THEME", "migration failed", t)
+            Diag.e("THEME", "migration failed", t)
         }
     }
 
@@ -282,7 +281,7 @@ internal object ThemeStore {
             else -> emptyList()
         }
     } catch (t: Throwable) {
-        Log.e("THEME", "legacy theme broken", t)
+        Diag.e("THEME", "legacy theme broken", t)
         emptyList()
     }
     // ---------- Чтение файлов ----------
@@ -293,11 +292,11 @@ internal object ThemeStore {
                 it.readBytes().toString(Charsets.UTF_8)
             }
         } catch (t: Throwable) {
-            Log.e("THEME", "cannot read $name", t)
+            Diag.e("THEME", "cannot read theme", t, "file" to name)
             return null
         }
         val theme = ThemeJson.parse(text)
-        if (theme == null) Log.e("THEME", "broken theme file: $name")
+        if (theme == null) Diag.e("THEME", "broken theme file", "file" to name)
         return theme
     }
 

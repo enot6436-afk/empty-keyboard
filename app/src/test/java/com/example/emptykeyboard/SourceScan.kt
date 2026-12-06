@@ -15,9 +15,10 @@ internal object SourceScan {
 
     fun source(name: String): String = File(root, name).readText()
 
-    fun files(): List<File> = root.listFiles { file -> file.extension == "kt" }
-        ?.sortedBy { it.name }
-        ?: emptyList()
+    fun files(): List<File> = root.walkTopDown()
+        .filter { it.isFile && it.extension == "kt" }
+        .sortedBy { it.relativeTo(root).invariantSeparatorsPath }
+        .toList()
 
     /**
      * Тело функции по имени: от открывающей `{` после сигнатуры до парной.
@@ -94,6 +95,297 @@ internal object SourceScan {
             .lastOrNull()
             ?.groupValues
             ?.get(1)
+    }
+
+    /**
+     * Убирает комментарии, сохраняя длину текста и переводы строк.
+     * Содержимое строковых и char-литералов не трогается.
+     */
+    fun stripComments(source: String): String {
+        val out = StringBuilder(source.length)
+        var i = 0
+        var mode = NORMAL
+        while (i < source.length) {
+            val c = source[i]
+            when (mode) {
+                NORMAL -> when {
+                    c == '/' && i + 1 < source.length && source[i + 1] == '/' -> {
+                        out.append(' ').append(' ')
+                        mode = LINE_COMMENT
+                        i += 2
+                        continue
+                    }
+                    c == '/' && i + 1 < source.length && source[i + 1] == '*' -> {
+                        out.append(' ').append(' ')
+                        mode = BLOCK_COMMENT
+                        i += 2
+                        continue
+                    }
+                    c == '"' && i + 2 < source.length && source[i + 1] == '"' && source[i + 2] == '"' -> {
+                        out.append("\"\"\"")
+                        mode = RAW_STRING
+                        i += 3
+                        continue
+                    }
+                    c == '"' -> {
+                        out.append(c)
+                        mode = STRING
+                        i++
+                        continue
+                    }
+                    c == '\'' -> {
+                        out.append(c)
+                        mode = CHAR
+                        i++
+                        continue
+                    }
+                    else -> out.append(c)
+                }
+                LINE_COMMENT -> {
+                    if (c == '\n') {
+                        out.append(c)
+                        mode = NORMAL
+                    } else {
+                        out.append(' ')
+                    }
+                }
+                BLOCK_COMMENT -> {
+                    if (c == '*' && i + 1 < source.length && source[i + 1] == '/') {
+                        out.append(' ').append(' ')
+                        mode = NORMAL
+                        i += 2
+                        continue
+                    }
+                    out.append(if (c == '\n') '\n' else ' ')
+                }
+                STRING -> {
+                    out.append(c)
+                    when (c) {
+                        '\\' -> {
+                            if (i + 1 < source.length) {
+                                out.append(source[i + 1])
+                                i += 2
+                                continue
+                            }
+                        }
+                        '"' -> mode = NORMAL
+                        '\n' -> mode = NORMAL
+                    }
+                }
+                RAW_STRING -> {
+                    out.append(c)
+                    if (c == '"' && i + 2 < source.length && source[i + 1] == '"' && source[i + 2] == '"') {
+                        out.append("\"\"")
+                        mode = NORMAL
+                        i += 3
+                        continue
+                    }
+                }
+                CHAR -> {
+                    out.append(c)
+                    when (c) {
+                        '\\' -> {
+                            if (i + 1 < source.length) {
+                                out.append(source[i + 1])
+                                i += 2
+                                continue
+                            }
+                        }
+                        '\'', '\n' -> mode = NORMAL
+                    }
+                }
+            }
+            i++
+        }
+        return out.toString()
+    }
+
+    data class LogCall(
+        val kind: String,
+        val level: String,
+        val line: Int,
+        val text: String,
+        val args: List<String>
+    )
+
+    /** Все вызовы `Log.*` и `Diag.*` в очищенном от комментариев исходнике. */
+    fun logCalls(source: String, includeDiag: Boolean = true): List<LogCall> {
+        val cleaned = stripComments(source)
+        val pattern = if (includeDiag) {
+            Regex("""\b(Log|Diag)\.([vdiwe])\s*\(""")
+        } else {
+            Regex("""\b(Log)\.([vdiwe])\s*\(""")
+        }
+        val calls = mutableListOf<LogCall>()
+        for (match in pattern.findAll(cleaned)) {
+            val open = cleaned.indexOf('(', match.range.first)
+            if (open < 0) continue
+            val close = matchingParen(cleaned, open)
+            val text = cleaned.substring(match.range.first, (close + 1).coerceAtMost(cleaned.length))
+            val argsText = cleaned.substring(open + 1, close)
+            calls.add(
+                LogCall(
+                    kind = match.groupValues[1],
+                    level = match.groupValues[2],
+                    line = lineNumber(cleaned, match.range.first),
+                    text = text,
+                    args = splitTopLevelArgs(argsText)
+                )
+            )
+        }
+        return calls
+    }
+
+    /** Индекс парной `)` для `(`, с пропуском строковых/char-литералов. */
+    fun matchingParen(source: String, open: Int): Int {
+        var depth = 0
+        var i = open
+        var mode = NORMAL
+        while (i < source.length) {
+            val c = source[i]
+            when (mode) {
+                NORMAL -> when {
+                    c == '"' && i + 2 < source.length && source[i + 1] == '"' && source[i + 2] == '"' -> {
+                        mode = RAW_STRING
+                        i += 2
+                    }
+                    c == '"' -> mode = STRING
+                    c == '\'' -> mode = CHAR
+                    c == '(' -> depth++
+                    c == ')' -> {
+                        depth--
+                        if (depth == 0) return i
+                    }
+                }
+                STRING -> when (c) {
+                    '\\' -> i++
+                    '"', '\n' -> mode = NORMAL
+                }
+                RAW_STRING ->
+                    if (c == '"' && i + 2 < source.length && source[i + 1] == '"' && source[i + 2] == '"') {
+                        mode = NORMAL
+                        i += 2
+                    }
+                CHAR -> when (c) {
+                    '\\' -> i++
+                    '\'', '\n' -> mode = NORMAL
+                }
+                LINE_COMMENT, BLOCK_COMMENT -> Unit
+            }
+            i++
+        }
+        return source.length - 1
+    }
+
+    fun splitTopLevelArgs(argsText: String): List<String> {
+        val args = mutableListOf<String>()
+        val current = StringBuilder()
+        var parenDepth = 0
+        var braceDepth = 0
+        var bracketDepth = 0
+        var i = 0
+        var mode = NORMAL
+        while (i < argsText.length) {
+            val c = argsText[i]
+            when (mode) {
+                NORMAL -> when {
+                    c == '"' && i + 2 < argsText.length && argsText[i + 1] == '"' && argsText[i + 2] == '"' -> {
+                        current.append("\"\"\"")
+                        mode = RAW_STRING
+                        i += 3
+                        continue
+                    }
+                    c == '"' -> {
+                        current.append(c)
+                        mode = STRING
+                    }
+                    c == '\'' -> {
+                        current.append(c)
+                        mode = CHAR
+                    }
+                    c == '(' -> {
+                        parenDepth++
+                        current.append(c)
+                    }
+                    c == ')' -> {
+                        parenDepth--
+                        current.append(c)
+                    }
+                    c == '{' -> {
+                        braceDepth++
+                        current.append(c)
+                    }
+                    c == '}' -> {
+                        braceDepth--
+                        current.append(c)
+                    }
+                    c == '[' -> {
+                        bracketDepth++
+                        current.append(c)
+                    }
+                    c == ']' -> {
+                        bracketDepth--
+                        current.append(c)
+                    }
+                    c == ',' && parenDepth == 0 && braceDepth == 0 && bracketDepth == 0 -> {
+                        args.add(current.toString().trim())
+                        current.setLength(0)
+                    }
+                    else -> current.append(c)
+                }
+                STRING -> {
+                    current.append(c)
+                    when (c) {
+                        '\\' -> {
+                            if (i + 1 < argsText.length) {
+                                current.append(argsText[i + 1])
+                                i += 2
+                                continue
+                            }
+                        }
+                        '"', '\n' -> mode = NORMAL
+                    }
+                }
+                RAW_STRING -> {
+                    current.append(c)
+                    if (c == '"' && i + 2 < argsText.length && argsText[i + 1] == '"' && argsText[i + 2] == '"') {
+                        current.append("\"\"")
+                        mode = NORMAL
+                        i += 3
+                        continue
+                    }
+                }
+                CHAR -> {
+                    current.append(c)
+                    when (c) {
+                        '\\' -> {
+                            if (i + 1 < argsText.length) {
+                                current.append(argsText[i + 1])
+                                i += 2
+                                continue
+                            }
+                        }
+                        '\'', '\n' -> mode = NORMAL
+                    }
+                }
+                LINE_COMMENT, BLOCK_COMMENT -> Unit
+            }
+            i++
+        }
+        val tail = current.toString().trim()
+        if (tail.isNotEmpty()) args.add(tail)
+        return args
+    }
+
+    fun lineNumber(source: String, index: Int): Int {
+        var line = 1
+        var i = 0
+        val limit = index.coerceAtMost(source.length)
+        while (i < limit) {
+            if (source[i] == '\n') line++
+            i++
+        }
+        return line
     }
 
     private const val NORMAL = 0

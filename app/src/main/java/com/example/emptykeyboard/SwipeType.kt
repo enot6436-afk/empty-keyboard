@@ -4,7 +4,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.SystemClock
-import android.util.Log
 import com.example.emptykeyboard.EmptyKeyboardService.Language
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -557,7 +556,7 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
             val entries = dictionary.textsAt(indices)
             setLexicon(entries, language)
         } catch (t: Throwable) {
-            Log.e(TAG, "лексикон свайпа не собран", t)
+            Diag.e(TAG, "лексикон свайпа не собран", t)
         }
     }
 
@@ -571,7 +570,11 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
         val lexicon = SwipeLexicon()
         lexicon.build(entries, letterFilter(language))
         if (language == Language.RU) lexiconRu = lexicon else lexiconEn = lexicon
-        Log.i(TAG, "лексикон свайпа $language готов: ${lexicon.size} слов")
+        Diag.i(
+            TAG, "лексикон свайпа готов",
+            "language" to language,
+            "words" to lexicon.size
+        )
     }
 
     /**
@@ -891,17 +894,17 @@ internal class SwipeEngine(private val service: EmptyKeyboardService) {
                 val result = try {
                     recognize(gesture, language)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "распознавание свайпа не удалось", t)
+                    Diag.e(TAG, "распознавание свайпа не удалось", t)
                     emptyList()
                 }
-                Log.d(TAG, "распознавание свайпа ${SystemClock.uptimeMillis() - started} мс")
+                Diag.d(TAG, "распознавание свайпа", "ms" to (SystemClock.uptimeMillis() - started))
                 service.uiHandler.post {
                     if (service.destroyed) return@post
                     onResult(result)
                 }
             }
         } catch (t: RejectedExecutionException) {
-            Log.e(TAG, "распознавание свайпа отклонено", t)
+            Diag.e(TAG, "распознавание свайпа отклонено", t)
         }
     }
 

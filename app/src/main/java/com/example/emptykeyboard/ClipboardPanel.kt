@@ -6,7 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.SystemClock
 import android.text.TextUtils
-import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -187,14 +186,14 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 try {
                     pasteCapsule()
                 } catch (t: Throwable) {
-                    Log.e("KB", "clipboard capsule paste failed", t)
+                    Diag.e("KB", "clipboard capsule paste failed", t)
                 }
             }
             textChip.setOnLongClickListener {
                 try {
                     openPanelFromCapsule()
                 } catch (t: Throwable) {
-                    Log.e("KB", "clipboard capsule open failed", t)
+                    Diag.e("KB", "clipboard capsule open failed", t)
                 }
                 true
             }
@@ -235,7 +234,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 try {
                     sendScreenshot()
                 } catch (t: Throwable) {
-                    Log.e("KB", "screenshot capsule send failed", t)
+                    Diag.e("KB", "screenshot capsule send failed", t)
                 }
             }
 
@@ -271,13 +270,13 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 try {
                     toggle(container)
                 } catch (t: Throwable) {
-                    Log.e("KB", "clipboard panel toggle failed", t)
+                    Diag.e("KB", "clipboard panel toggle failed", t)
                 }
             }
             updateButton(entry)
             updateRows()
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard panel attach failed", t)
+            Diag.e("KB", "clipboard panel attach failed", t)
         }
     }
 
@@ -313,7 +312,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         val icon = try {
             service.getDrawable(iconRes)?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "capsule icon load failed", t)
+            Diag.e("KB", "capsule icon load failed", t)
             null
         }
         setImageDrawable(icon)
@@ -493,7 +492,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 service.currentInputConnection
                     ?.performContextMenuAction(android.R.id.paste)
             } catch (t: Throwable) {
-                Log.e("KB", "screenshot paste attempt failed", t)
+                Diag.e("KB", "screenshot paste attempt failed", t)
             }
         }
         val delay = if (committed) FALLBACK_PASTE_DELAY_MS else PASTE_CHECK_DELAY_MS
@@ -518,7 +517,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 )
                 refreshAll()
             } catch (t: Throwable) {
-                Log.e("KB", "screenshot paste check failed", t)
+                Diag.e("KB", "screenshot paste check failed", t)
             }
         }, delay)
     }
@@ -619,7 +618,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 val text = try {
                     service.clipboardHistory.freshClipText()
                 } catch (t: Throwable) {
-                    Log.e("KB", "clipboard check failed", t)
+                    Diag.e("KB", "clipboard check failed", t)
                     null
                 }
                 if (text != null) {
@@ -627,7 +626,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard check schedule failed", t)
+            Diag.e("KB", "clipboard check schedule failed", t)
         }
     }
 
@@ -646,7 +645,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                     ColorStateList.valueOf(service.styler.clipboardIconTint(false))
                 )
             } catch (t: Throwable) {
-                Log.e("KB", "clipboard button theme failed", t)
+                Diag.e("KB", "clipboard button theme failed", t)
             }
             applyCapsuleTheme(entry)
         }
@@ -665,7 +664,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 shape.setColor((service.keyboardTheme.accentColor and 0x00FFFFFF) or 0x33000000)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard capsule theme failed", t)
+            Diag.e("KB", "clipboard capsule theme failed", t)
         }
     }
 
@@ -677,7 +676,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         val wave = (service.keyboardTheme.accentColor and 0x00FFFFFF) or 0x33000000
         RippleDrawable(ColorStateList.valueOf(wave), base, base)
     } catch (t: Throwable) {
-        Log.e("KB", "capsule ripple failed", t)
+        Diag.e("KB", "capsule ripple failed", t)
         base
     }
 
@@ -697,7 +696,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 ColorStateList.valueOf(service.styler.clipboardIconTint(open))
             )
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard button background failed", t)
+            Diag.e("KB", "clipboard button background failed", t)
         }
     }
 
@@ -765,7 +764,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 service.dp(heightDp.coerceIn(ITEM_HEIGHT_DP, MAX_LIST_HEIGHT_DP))
             )
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard items refresh failed", t)
+            Diag.e("KB", "clipboard items refresh failed", t)
         }
     }
 
@@ -790,7 +789,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 try {
                     sendScreenshot()
                 } catch (t: Throwable) {
-                    Log.e("KB", "screenshot item insert failed", t)
+                    Diag.e("KB", "screenshot item insert failed", t)
                 }
             }
         }
@@ -907,7 +906,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         try {
             Toast.makeText(service, message, Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard toast failed", t)
+            Diag.e("KB", "clipboard toast failed", t)
         }
     }
 }

@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.content.Context
-import android.util.Log
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteOrder
@@ -104,7 +103,7 @@ internal class WordDictionary {
             val target = AssetPack.prepare(context, assetName) ?: return false
             openFile(target)
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось открыть словарь $assetName", t)
+            Diag.e(TAG, "не удалось открыть словарь", t, "asset" to assetName)
             close()
             false
         }
@@ -126,14 +125,17 @@ internal class WordDictionary {
             readHeader(buffer)
             mapped = buffer
             this.handle = handle
-            Log.i(
+            Diag.i(
                 TAG,
-                "словарь ${file.name} готов: слов=$entryCount блоков=$blockCount " +
-                    "нецензурных=$profanityCount"
+                "словарь готов",
+                "file" to file.name,
+                "words" to entryCount,
+                "blocks" to blockCount,
+                "profanity" to profanityCount
             )
             true
         } catch (t: Throwable) {
-            Log.e(TAG, "не удалось открыть словарь ${file.name}", t)
+            Diag.e(TAG, "не удалось открыть словарь", t, "file" to file.name)
             close()
             false
         }

@@ -2,7 +2,6 @@ package com.example.emptykeyboard
 
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -147,7 +146,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         try {
             service.prefs.edit().putBoolean(PREF_TOOLBAR_COLLAPSED, collapsed).apply()
         } catch (t: Throwable) {
-            Log.e("KB", "toolbar state save failed", t)
+            Diag.e("KB", "toolbar state save failed", t)
         }
         applyCollapsedState()
     }
@@ -200,7 +199,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
                 if (collapsed) R.drawable.ic_chevron_down else R.drawable.ic_chevron_up
             )?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "chevron icon load failed", t)
+            Diag.e("KB", "chevron icon load failed", t)
             null
         }
         icon?.setTint(service.styler.toolbarIconTint())
@@ -221,7 +220,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         val icon = try {
             service.getDrawable(R.drawable.ic_clipboard)?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "clipboard icon load failed", t)
+            Diag.e("KB", "clipboard icon load failed", t)
             null
         }
         icon?.setTint(service.styler.clipboardIconTint(false))
@@ -247,7 +246,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         val icon = try {
             service.getDrawable(iconRes)?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "toolbar icon load failed", t)
+            Diag.e("KB", "toolbar icon load failed", t)
             null
         }
         icon?.setTint(tint())
@@ -274,7 +273,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         val icon = try {
             service.getDrawable(R.drawable.ic_backspace)?.mutate()
         } catch (t: Throwable) {
-            Log.e("KB", "backspace icon load failed", t)
+            Diag.e("KB", "backspace icon load failed", t)
             null
         }
         icon?.setTint(service.styler.toolbarIconTint())
@@ -306,7 +305,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
             try {
                 toggleCollapsed()
             } catch (t: Throwable) {
-                Log.e("KB", "toolbar toggle failed", t)
+                Diag.e("KB", "toolbar toggle failed", t)
             }
         }
     }
@@ -323,7 +322,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
                 entry.chevron.background = service.styler.makeSuggestionBackground(false)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "toolbar theme failed", t)
+            Diag.e("KB", "toolbar theme failed", t)
         }
     }
 }

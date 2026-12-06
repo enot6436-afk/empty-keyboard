@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
-import android.util.Log
 import android.util.Size
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputContentInfo
@@ -155,7 +154,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                     notifyListeners()
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "observer registration failed", t)
+                Diag.e(TAG, "observer registration failed", t)
             }
         }
         if (checkNow && shouldObserve) checkNow()
@@ -273,7 +272,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 }
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "screenshot watch failed", t)
+            Diag.e(TAG, "screenshot watch failed", t)
         }
     }
 
@@ -322,7 +321,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 null
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "gallery query failed", t)
+            Diag.e(TAG, "gallery query failed", t)
             null
         }
     }
@@ -339,7 +338,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 decodeSampledThumbnail(uri)
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "thumbnail load failed", t)
+            Diag.e(TAG, "thumbnail load failed", t)
             null
         }
     }
@@ -382,7 +381,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
             }
             FileProvider.getUriForFile(service, "${service.packageName}.screenshots", file)
         } catch (t: Throwable) {
-            Log.e(TAG, "share copy failed", t)
+            Diag.e(TAG, "share copy failed", t)
             null
         }
     }
@@ -406,7 +405,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 BitmapFactory.decodeStream(stream, null, options)
             }
         } catch (t: Throwable) {
-            Log.e(TAG, "thumbnail decode failed", t)
+            Diag.e(TAG, "thumbnail decode failed", t)
             null
         }
     }
@@ -418,7 +417,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 try {
                     listener()
                 } catch (t: Throwable) {
-                    Log.e(TAG, "screenshot listener failed", t)
+                    Diag.e(TAG, "screenshot listener failed", t)
                 }
             }
         }
@@ -452,7 +451,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                 null
             )
         } catch (t: Throwable) {
-            Log.e(TAG, "commitContent failed", t)
+            Diag.e(TAG, "commitContent failed", t)
             false
         }
     }
@@ -478,7 +477,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
         val manager = try {
             service.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         } catch (t: Throwable) {
-            Log.e(TAG, "clipboard service unavailable", t)
+            Diag.e(TAG, "clipboard service unavailable", t)
             null
         } ?: return false
         return try {
@@ -488,7 +487,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
             )
             true
         } catch (t: Throwable) {
-            Log.e(TAG, "screenshot copy to clipboard failed", t)
+            Diag.e(TAG, "screenshot copy to clipboard failed", t)
             false
         }
     }

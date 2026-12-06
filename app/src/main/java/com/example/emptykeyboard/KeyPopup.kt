@@ -2,7 +2,6 @@ package com.example.emptykeyboard
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -144,7 +143,7 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
         try {
             popup.dismiss()
         } catch (t: Throwable) {
-            Log.e("KB", "popup dismiss failed", t)
+            Diag.e("KB", "popup dismiss failed", t)
         }
     }
 
@@ -158,7 +157,7 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
         try {
             altPopup?.dismiss()
         } catch (t: Throwable) {
-            Log.e("KB", "alt popup dismiss failed", t)
+            Diag.e("KB", "alt popup dismiss failed", t)
         } finally {
             altPopup = null
             altRow = null
@@ -236,11 +235,11 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
             service.uiHandler.postDelayed(popupTimeoutRunnable, KeyPopupTuning.POPUP_TIMEOUT_MS)
         } catch (e: WindowManager.BadTokenException) {
             popupBroken = true
-            Log.e("KB", "popup show BadTokenException", e)
+            Diag.e("KB", "popup show BadTokenException", e)
             dropPopupWindow()
         } catch (t: Throwable) {
             popupBroken = true
-            Log.e("KB", "popup show failed", t)
+            Diag.e("KB", "popup show failed", t)
             dropPopupWindow()
         }
     }
@@ -382,14 +381,14 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
                     altPointerId = pointerId
                     selectAlt(0)
                 } catch (e: WindowManager.BadTokenException) {
-                    Log.e("KB", "alt popup BadTokenException", e)
+                    Diag.e("KB", "alt popup BadTokenException", e)
                     try {
                         popup?.dismiss()
                     } catch (_: Throwable) {
                     }
                     dismissAltPopup()
                 } catch (t: Throwable) {
-                    Log.e("KB", "alt popup failed", t)
+                    Diag.e("KB", "alt popup failed", t)
                     try {
                         popup?.dismiss()
                     } catch (_: Throwable) {
@@ -398,7 +397,7 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "alt popup post failed", t)
+            Diag.e("KB", "alt popup post failed", t)
         }
     }
 
@@ -529,7 +528,7 @@ internal class KeyPopup(private val service: EmptyKeyboardService) {
             applyPopupSize(bubble)
             applyBubbleTheme(bubble)
         } catch (t: Throwable) {
-            Log.e("KB", "refreshTheme failed", t)
+            Diag.e("KB", "refreshTheme failed", t)
         }
     }
 

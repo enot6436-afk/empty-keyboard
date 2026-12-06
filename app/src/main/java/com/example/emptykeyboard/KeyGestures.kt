@@ -3,7 +3,6 @@ package com.example.emptykeyboard
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import kotlin.math.abs
 
@@ -169,7 +168,7 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
             try {
                 service.toggleLanguage()
             } catch (t: Throwable) {
-                Log.e("KB", "language switch failed", t)
+                Diag.e("KB", "language switch failed", t)
             }
         }
     }
@@ -217,7 +216,7 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
             service.playVibration()
             service.inputActions.onEnterLongPress()
         } catch (t: Throwable) {
-            Log.e("KB", "enter long press failed", t)
+            Diag.e("KB", "enter long press failed", t)
         }
     }
 
@@ -238,14 +237,14 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
                     try {
                         service.toggleLanguage()
                     } catch (t: Throwable) {
-                        Log.e("KB", "language switch failed", t)
+                        Diag.e("KB", "language switch failed", t)
                     }
                     return
                 }
                 try {
                     service.getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
                 } catch (t: Throwable) {
-                    Log.e("KB", "showInputMethodPicker failed", t)
+                    Diag.e("KB", "showInputMethodPicker failed", t)
                 }
                 return
             }
@@ -266,7 +265,7 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
             service.playVibration()
             service.keyPopup.showAltPopup(state.entry.button, currentAlternatives, state.pointerId)
         } catch (t: Throwable) {
-            Log.e("KB", "long press failed", t)
+            Diag.e("KB", "long press failed", t)
         }
     }
 

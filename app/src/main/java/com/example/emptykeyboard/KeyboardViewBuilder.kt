@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
-import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -377,9 +376,12 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
         val total = heights.sum()
         if (budget <= 0 || total <= budget || total <= 0) return heights
         val scale = budget.toFloat() / total
-        Log.d(
+        Diag.d(
             "LAYOUT",
-            "rows do not fit: total=${total}px budget=${budget}px -> scale=$scale"
+            "rows do not fit",
+            "total" to total,
+            "budget" to budget,
+            "scale" to scale
         )
         return heights.map {
             (it * scale).toInt().coerceAtLeast(service.dp(MIN_ROW_HEIGHT_DP))
@@ -441,7 +443,7 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
                         val word = text.toString()
                         if (word.isNotEmpty()) service.inputActions.applySuggestion(word)
                     } catch (t: Throwable) {
-                        Log.e("KB", "suggestion key failed", t)
+                        Diag.e("KB", "suggestion key failed", t)
                     }
                 }
             }
@@ -474,9 +476,11 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
         service.suggestionRows.add(row)
         root.addView(row)
         row.post {
-            Log.d(
+            Diag.d(
                 "LAYOUT",
-                "suggestion row laid out: h=${row.height} screen=${service.screenHeightPx()}px"
+                "suggestion row laid out",
+                "h" to row.height,
+                "screen" to service.screenHeightPx()
             )
         }
         return SuggestionRowParts(row, content, suggestions)
