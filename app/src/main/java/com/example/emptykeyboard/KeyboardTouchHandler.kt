@@ -5,7 +5,6 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -43,7 +42,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
     private val activePointers = HashMap<Int, PointerState>()
     private val activeSuggestionPointers = HashMap<Int, SuggestionPointerState>()
 
-    /** Счётчики отладки касаний: пишутся в Log.d("KB"), когда включён переключатель. */
+    /** Счётчики отладки касаний: пишутся через Diag.d("KB"), когда включён переключатель. */
     private var downCount = 0
     private var commitCount = 0
     private var missedCount = 0
@@ -77,7 +76,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
         try {
             return handleKeyboardTouchInternal(root, event)
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard touch handler failed", t)
+            Diag.e("KB", "touch_handler_failed", t)
             resetAllKeyVisuals()
             return true
         }
@@ -112,7 +111,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                 val suggestion = findSuggestionButtonAt(raw[0], raw[1])
                 if (suggestion != null) {
                     if (debugTouchEnabled()) {
-                        Log.d("KB", "down suggestion=" + suggestion.text + " pid=" + pointerId)
+                        Diag.d("KB", "down_suggestion", "index" to index, "pid" to pointerId)
                     }
                     activeSuggestionPointers[pointerId] = SuggestionPointerState(
                         pointerId = pointerId,
@@ -218,7 +217,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             try {
                 state.button.performClick()
             } catch (t: Throwable) {
-                Log.e("KB", "suggestion tap failed", t)
+                Diag.e("KB", "suggestion_tap_failed", t)
             }
         }
     }
@@ -237,7 +236,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                 applyPressedState(state)
                 service.playVibration()
             } catch (t: Throwable) {
-                Log.e("KB", "space down effects failed", t)
+                Diag.e("KB", "space_down_effects_failed", t)
             }
             return
         }
@@ -261,7 +260,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                     service.gestures.scheduleLongPress(state)
                 }
             } catch (t: Throwable) {
-                Log.e("KB", "swipe gesture start failed", t)
+                Diag.e("KB", "swipe_gesture_start_failed", t)
             }
             return
         }
@@ -280,7 +279,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                 service.gestures.scheduleLongPress(state)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "key down failed: " + spec.label, t)
+            Diag.e("KB", "key_down_failed", t, "role" to spec.type.name)
         }
     }
 
@@ -327,10 +326,11 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
         val spec = state.entry.spec
         val style = service.animationStyle
 
-        Log.d(
-            "FX",
-            "style=" + style + " applied key=" + spec.label +
-                " pid=" + state.pointerId
+        Diag.d(
+            "FX", "applied",
+            "style" to style,
+            "role" to spec.type.name,
+            "pid" to state.pointerId
         )
 
         state.popupGestureActive = style == KeyboardAnimationStyles.POPUP && isPopupKey(spec)
@@ -440,7 +440,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             // слово лучше объясняет попадания пальца.
             service.suggestionEngine.scheduleTouchSearch()
         } catch (t: Throwable) {
-            Log.e("KB", "не удалось запомнить касание", t)
+            Diag.e("KB", "touch_record_failed", t)
         }
     }
 
@@ -599,7 +599,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             // Отпускание и отмена касания останавливают автоповтор: иначе
             // он стирал бы дальше, уже без пальца на клавише.
             val reason = if (isUp) "отпускание" else "отмена касания"
-            Log.d(InputActions.TAG_BS, "клавиша Backspace: " + reason)
+            Diag.d(InputActions.TAG_BS, "backspace_key", "reason" to reason)
             service.inputActions.stopBackspace(reason)
         }
         recyclePointerState(state)
@@ -662,7 +662,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             entry.button.background =
                 entry.backgroundNormal ?: service.styler.makeKeyBackground(entry.spec, false)
         } catch (t: Throwable) {
-            Log.e("KB", "failed to reset key visual", t)
+            Diag.e("KB", "reset_key_visual_failed", t)
         }
     }
 
@@ -747,11 +747,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
     fun logMissedTouch(rawX: Float, rawY: Float, nearest: KeyEntry?) {
         if (!debugTouchEnabled()) return
         missedCount++
-        Log.d(
-            "KB",
-            "missed #" + missedCount + " x=" + rawX.toInt() + " y=" + rawY.toInt() +
-                " nearest=" + (nearest?.spec?.label ?: "-")
-        )
+        Diag.d("KB", "missed_touch", "n" to missedCount, "x" to rawX.toInt(), "y" to rawY.toInt(), "hasNearest" to (nearest != null))
     }
 
     /**
@@ -771,7 +767,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             pressPointer(pointerId, entry, raw[0], raw[1])
             true
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard missed touch failed", t)
+            Diag.e("KB", "miss_touch_log_failed", t)
             resetAllKeyVisuals()
             true
         }
@@ -787,13 +783,13 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
     private fun logDown(entry: KeyEntry, pointerId: Int) {
         if (!debugTouchEnabled()) return
         downCount++
-        Log.d("KB", "down #" + downCount + " key=" + entry.spec.label + " pid=" + pointerId)
+        Diag.d("KB", "key_down", "n" to downCount, "role" to entry.spec.type.name, "pid" to pointerId)
     }
 
     private fun logCommit(spec: KeySpec) {
         if (!debugTouchEnabled()) return
         commitCount++
-        Log.d("KB", "commit #" + commitCount + " key=" + spec.label)
+        Diag.d("KB", "key_commit", "n" to commitCount, "role" to spec.type.name)
     }
 
     private fun handleServiceKey(spec: KeySpec) {
@@ -828,7 +824,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
      * нажата и что это было именно нажатие, а не повтор.
      */
     private fun startBackspaceKey() {
-        Log.d(InputActions.TAG_BS, "нажата клавиша Backspace")
+        Diag.d(InputActions.TAG_BS, "backspace_pressed")
         service.inputActions.startBackspace()
     }
 
@@ -888,7 +884,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
  * в углу клавиатуры.
  *
  * Метки ставятся прямо в обработчике нажатия через System.nanoTime, цена
- * измерения — пара вызовов. Итог каждого нажатия пишется в Log.d("SYNC"),
+ * измерения — пара вызовов. Итог каждого нажатия пишется через Diag.d("SYNC"),
  * среднее время всей цепочки рисуется в правом нижнем углу клавиатуры.
  */
 internal class SyncDebug(private val service: EmptyKeyboardService) : Drawable() {
@@ -984,14 +980,14 @@ internal class SyncDebug(private val service: EmptyKeyboardService) : Drawable()
         popupSum += elapsed(popupAt)
         soundSum += elapsed(soundAt)
         vibrateSum += elapsed(vibrateAt)
-        Log.d(
-            "SYNC",
-            "commit=" + step(commitAt) +
-                " popup=" + step(popupAt) +
-                " sound=" + step(soundAt) +
-                " vibrate=" + step(vibrateAt) +
-                " avg=" + fmt(vibrateSum / pressCount) + "ms" +
-                " press#" + pressCount
+        Diag.d(
+            "SYNC", "timing",
+            "commit" to step(commitAt),
+            "popup" to step(popupAt),
+            "sound" to step(soundAt),
+            "vibrate" to step(vibrateAt),
+            "avgMs" to fmt(vibrateSum / pressCount),
+            "pressN" to pressCount
         )
         invalidateSelf()
     }

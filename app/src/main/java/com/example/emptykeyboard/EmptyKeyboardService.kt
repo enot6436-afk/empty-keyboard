@@ -12,7 +12,6 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.text.InputType
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -307,7 +306,7 @@ class EmptyKeyboardService : InputMethodService() {
         refreshRuntimeSettings()
         layoutRepository = KeyboardLayoutRepository(this)
         keyboardTheme = try { ThemeStore.current(this) } catch (t: Throwable) {
-            Log.e("KB", "apply failed", t)
+            Diag.e("KB", "theme_init_failed", t)
             ThemeDefaults.fallback
         }
         // Вибрация: vibrator и эффект нажатия готовятся один раз при старте.
@@ -327,13 +326,13 @@ class EmptyKeyboardService : InputMethodService() {
                 }
             }
         } catch (t: Throwable) {
-            Log.e("KB", "vibrator init failed", t)
+            Diag.e("KB", "vibrator_init_failed", t)
         }
         try {
             layoutBundle = layoutRepository.load()
             loadedLayoutStamp = layoutRepository.lastModified()
         } catch (t: Throwable) {
-            Log.e("KB", "layout load failed", t)
+            Diag.e("KB", "layout_load_failed", t)
             layoutBundle = LayoutBundle(KeyboardLayoutDefaults.all())
         }
         suggestionEngine.requestDictionaryLoad()
@@ -375,7 +374,7 @@ class EmptyKeyboardService : InputMethodService() {
         try {
             for (entry in keyEntries) styler.refreshEntryBackgrounds(entry)
         } catch (t: Throwable) {
-            Log.e("KB", "fx background rebuild failed", t)
+            Diag.e("KB", "fx_bg_rebuild_failed", t)
         }
     }
 
@@ -415,7 +414,7 @@ class EmptyKeyboardService : InputMethodService() {
             }
             if (changed) root.layoutParams = params
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard root height fix failed", t)
+            Diag.e("KB", "root_height_fix_failed", t)
         }
     }
 
@@ -428,14 +427,14 @@ class EmptyKeyboardService : InputMethodService() {
         inputActions.updateEnterState(editorInfo)
         try {
             keyboardTheme = ThemeStore.current(this)
-            Log.d("THEME", "onStartInputView applying theme id=${keyboardTheme.id} name=${keyboardTheme.name}")
+            Diag.d("THEME", "apply_start", "id" to keyboardTheme.id)
             reloadLayoutsIfChanged()
             // Обои читаются до оформления: прозрачность клавиш видна сразу,
             // а картинка встаёт на место, когда она готова.
             refreshWallpaper()
             styler.applyThemeToKeyboard()
         } catch (t: Throwable) {
-            Log.e("THEME", "apply failed", t)
+            Diag.e("THEME", "apply_failed", t)
             keyboardTheme = ThemeDefaults.fallback
             try { styler.applyThemeToKeyboard() } catch (_: Throwable) {}
         }
@@ -457,7 +456,7 @@ class EmptyKeyboardService : InputMethodService() {
             translationPanel.updateAvailability()
             replyPanel.updateAvailability()
         } catch (t: Throwable) {
-            Log.e("THEME", "apply failed", t)
+            Diag.e("THEME", "apply_failed", t)
         }
         startAnimatedWallpaper()
         scheduleProfileCheck()
@@ -503,13 +502,15 @@ class EmptyKeyboardService : InputMethodService() {
         lastVisibleTopInsets = top
         lastTouchableInsets = outInsets.touchableInsets
         lastTouchableRegion = outInsets.touchableRegion.bounds.toString()
-        Log.d(
-            "INSETS",
-            "onComputeInsets: contentTopInsets=$top visibleTopInsets=$top " +
-                "touchableInsets=${outInsets.touchableInsets} " +
-                "touchableRegion=${outInsets.touchableRegion.bounds} " +
-                "screen=${screenHeightPx()}px window=${imeWindowHeightPx()}px " +
-                "rootView.top=${keyboardRoot?.top} rootView.height=${keyboardRoot?.height}"
+        Diag.d(
+            "INSETS", "compute",
+            "contentTop" to top,
+            "visibleTop" to top,
+            "touchableInsets" to outInsets.touchableInsets,
+            "screenH" to screenHeightPx(),
+            "windowH" to imeWindowHeightPx(),
+            "rootTop" to (keyboardRoot?.top ?: -1),
+            "rootH" to (keyboardRoot?.height ?: 0)
         )
     }
 
@@ -575,7 +576,7 @@ class EmptyKeyboardService : InputMethodService() {
             return
         }
         insetsLoggedAfterLayout = true
-        Log.d("INSETS", insetsState("after layout ($stage)"))
+        Diag.d("INSETS", "after_layout", "stage" to stage, "bottomInset" to lastBottomInsetPx, "contentTop" to lastContentTopInsets)
     }
 
     /**
@@ -622,26 +623,35 @@ class EmptyKeyboardService : InputMethodService() {
             val params = root?.layoutParams
             val rows = keyRowViews.map { it.height }
             val hints = suggestionRows.map { it.height }
-            Log.d(
-                "LAYOUT",
-                "$stage: root=${sizeName(params?.width)}x${sizeName(params?.height)} " +
-                    "measured=${root?.width}x${root?.height} screen=${screenHeightPx()}px " +
-                    "budget=${keyboardHeightBudgetPx()}px rows=$rows hints=$hints " +
-                    "bottomInset=${lastBottomInsetPx}px contentTopInsets=$lastContentTopInsets " +
-                    "visibleTopInsets=$lastVisibleTopInsets"
+            Diag.d(
+                "LAYOUT", "state_summary",
+                "stage" to stage,
+                "rootW" to (root?.width ?: 0),
+                "rootH" to (root?.height ?: 0),
+                "screenH" to screenHeightPx(),
+                "budget" to keyboardHeightBudgetPx(),
+                "rows" to rows.size,
+                "hints" to hints.size,
+                "bottomInset" to lastBottomInsetPx,
+                "contentTop" to lastContentTopInsets,
+                "visibleTop" to lastVisibleTopInsets
             )
             val loc = IntArray(2)
             for (entry in keyEntries) {
                 if (!entry.spec.id.contains("page") && !entry.spec.id.contains("letters")) continue
                 entry.button.getLocationOnScreen(loc)
-                Log.d(
-                    "LAYOUT",
-                    "key ${entry.spec.id} shown=${entry.button.isShown} " +
-                        "x=${loc[0]} y=${loc[1]} w=${entry.button.width} h=${entry.button.height}"
+                Diag.d(
+                    "LAYOUT", "key_pos",
+                    "id" to entry.spec.id,
+                    "shown" to entry.button.isShown,
+                    "x" to loc[0],
+                    "y" to loc[1],
+                    "w" to entry.button.width,
+                    "h" to entry.button.height
                 )
             }
         } catch (t: Throwable) {
-            Log.e("LAYOUT", "$stage failed", t)
+            Diag.e("LAYOUT", "log_failed", t, "stage" to stage)
         }
     }
 
@@ -664,7 +674,7 @@ class EmptyKeyboardService : InputMethodService() {
         val settings = try {
             WallpaperStore.current(this)
         } catch (t: Throwable) {
-            Log.e("WALLPAPER", "cannot read wallpaper settings", t)
+            Diag.e("WALLPAPER", "read_settings_failed", t)
             null
         }
         wallpaperSettings = settings
@@ -682,7 +692,7 @@ class EmptyKeyboardService : InputMethodService() {
             try {
                 styler.applyThemeToKeyboard()
             } catch (t: Throwable) {
-                Log.e("WALLPAPER", "apply wallpaper failed", t)
+                Diag.e("WALLPAPER", "apply_failed", t)
             }
         }
     }
@@ -726,7 +736,7 @@ class EmptyKeyboardService : InputMethodService() {
                 .start()
         } catch (t: Throwable) {
             root.alpha = 1f
-            Log.e("KB", "keyboard fade-in failed", t)
+            Diag.e("KB", "fade_in_failed", t)
         }
     }
 
@@ -751,9 +761,9 @@ class EmptyKeyboardService : InputMethodService() {
             if (next.id == keyboardTheme.id) return
             keyboardTheme = next
             styler.applyThemeToKeyboard()
-            Log.d("THEME", "profile switched theme to ${next.id}")
+            Diag.d("THEME", "profile_switched", "id" to next.id)
         } catch (t: Throwable) {
-            Log.e("THEME", "profile theme switch failed", t)
+            Diag.e("THEME", "profile_switch_failed", t)
         }
     }
 
@@ -781,11 +791,7 @@ class EmptyKeyboardService : InputMethodService() {
         val typeChanged = previous.type != context.type
         if (appChanged || typeChanged) {
             suggestionEngine.resetTraining()
-            Log.i(
-                "KB",
-                "контекст ввода сменился: ${previous.type} -> ${context.type}, " +
-                    "приложение ${context.packageName}"
-            )
+            Diag.i("KB", "input_context_changed", "typeChanged" to typeChanged, "appChanged" to appChanged)
         }
     }
 
@@ -873,7 +879,7 @@ private fun refreshRuntimeSettings() {
             layoutBundle = layoutRepository.load()
             loadedLayoutStamp = layoutRepository.lastModified()
         } catch (t: Throwable) {
-            Log.e("KB", "layout reload failed", t)
+            Diag.e("KB", "layout_reload_failed", t)
             layoutBundle = LayoutBundle(KeyboardLayoutDefaults.all())
         }
         // Пересборка вида не должна ронять показ клавиатуры: если она не
@@ -881,9 +887,9 @@ private fun refreshRuntimeSettings() {
         // недособранным). Признак сборки меняется только после успеха,
         // поэтому следующий показ тоже повторит попытку.
         if (!rebuildKeyboardView()) {
-            Log.w("KB", "keyboard rebuild failed, retrying")
+            Diag.w("KB", "rebuild_retry")
             if (!rebuildKeyboardView()) {
-                Log.e("KB", "keyboard rebuild failed twice")
+                Diag.e("KB", "rebuild_failed_twice")
             }
         }
     }
@@ -897,7 +903,7 @@ private fun refreshRuntimeSettings() {
             ensureKeyboardRootHeight(newRoot)
             true
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard rebuild failed", t)
+            Diag.e("KB", "rebuild_failed", t)
             false
         }
     }
@@ -908,7 +914,7 @@ private fun refreshRuntimeSettings() {
         val loaded = try {
             layoutRepository.load()
         } catch (t: Throwable) {
-            Log.e("KB", "layout load failed", t)
+            Diag.e("KB", "layout_load_failed", t)
             LayoutBundle(KeyboardLayoutDefaults.all())
         }
         layoutBundle = loaded
@@ -1027,9 +1033,7 @@ private fun refreshRuntimeSettings() {
 
     internal fun toggleLanguage() {
         language = if (language == Language.RU) Language.EN else Language.RU
-        // Log.i, а не Log.d: строка остаётся в release, чтобы по журналу
-        // было видно, что глобус сработал, даже если подсказки упали.
-        Log.i("KB", "language switch: " + if (language == Language.RU) "RU" else "EN")
+        Diag.i("KB", "language_switch", "lang" to (if (language == Language.RU) "RU" else "EN"))
         page = Page.LETTERS
         shiftOnce = false
         capsLock = false
@@ -1042,7 +1046,7 @@ private fun refreshRuntimeSettings() {
         } catch (t: Throwable) {
             // Смена языка уже состоялась: сбой подсказок не должен
             // оставлять клавиатуру в подвешенном состоянии.
-            Log.e("KB", "suggestions after language switch failed", t)
+            Diag.e("KB", "suggestions_after_lang_switch_failed", t)
         }
     }
 
@@ -1181,7 +1185,7 @@ private fun refreshRuntimeSettings() {
                 uiHandler.postDelayed({ try { applyResize() } catch (_: Throwable) {} }, 320)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "keyboard window resize failed", t)
+            Diag.e("KB", "window_resize_failed", t)
         }
     }
 
@@ -1189,7 +1193,7 @@ private fun refreshRuntimeSettings() {
         return try {
             ic?.getTextBeforeCursor(length, 0)?.toString() ?: ""
         } catch (t: Throwable) {
-            Log.e("KB", "getTextBeforeCursor failed", t)
+            Diag.e("KB", "get_text_before_cursor_failed", t)
             ""
         }
     }
@@ -1198,7 +1202,7 @@ private fun refreshRuntimeSettings() {
         return try {
             ic?.getTextAfterCursor(length, 0)?.toString() ?: ""
         } catch (t: Throwable) {
-            Log.e("KB", "getTextAfterCursor failed", t)
+            Diag.e("KB", "get_text_after_cursor_failed", t)
             ""
         }
     }
@@ -1233,7 +1237,7 @@ private fun refreshRuntimeSettings() {
                 vib.vibrate(KEY_VIBRATION_MS)
             }
         } catch (t: Throwable) {
-            Log.e("KB", "vibration failed", t)
+            Diag.e("KB", "vibration_failed", t)
         }
     }
 

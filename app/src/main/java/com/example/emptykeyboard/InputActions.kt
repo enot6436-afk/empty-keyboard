@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
-import android.util.Log
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -149,11 +148,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val fresh = service.getTextBeforeCursor(ic, LOCAL_COPY_MAX)
         localBefore = fresh
         if (copy != null) {
-            Log.d(
-                TAG_BS,
-                "копия разошлась с полем: было " + copy.length + ", стало " + fresh.length +
-                    " — копия сброшена, откат замены тоже"
-            )
+            Diag.d(TAG_BS, "copy_mismatch_reset", "oldLen" to copy.length, "newLen" to fresh.length)
             lastAutoReplace = null
         }
     }
@@ -190,22 +185,14 @@ internal class InputActions(private val service: EmptyKeyboardService) {
     /** Забывает автозамену: любой другой ввод обнуляет откат. */
     private fun clearAutoReplace() {
         if (lastAutoReplace == null) return
-        Log.d(TAG_BS, "откат замены сброшен: ввод или выделение изменились")
+        Diag.d(TAG_BS, "autoreplace_cleared")
         lastAutoReplace = null
-    }
-
-    /** Состояние последней автозамены для журнала. */
-    private fun autoReplaceState(): String {
-        val replace = lastAutoReplace ?: return "нет"
-        return "'" + replace.original + "'->'" + replace.replacement + "'"
     }
 
     /** Длина локальной копии текста для журнала; -1 — копии нет. */
     private fun localLength(): Int = localBefore?.length ?: -1
 
-    /** Состояние для журнала Backspace: замена и длина копии. */
-    private fun bsState(): String =
-        "замена=" + autoReplaceState() + " копия=" + localLength()
+    private fun hasAutoReplace(): Boolean = lastAutoReplace != null
 
     /**
      * Останавливает автоповтор Backspace.
@@ -220,14 +207,14 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         repeatRunnable = null
         backspaceRepeatActive = false
         if (wasActive) {
-            Log.d(TAG_DELETE, "repeat: остановлен ($reason)")
+            Diag.d(TAG_DELETE, "repeat_stopped", "reason" to reason)
         }
     }
 
     fun commitKey(spec: KeySpec, allowRetry: Boolean = true) {
         val ic = service.currentInputConnection
         if (ic == null) {
-            Log.d("KB", "commit skipped (no input connection) key=" + spec.label)
+            Diag.d("KB", "commit_skipped_no_ic", "role" to spec.type.name)
             if (allowRetry && !service.destroyed) {
                 service.uiHandler.postDelayed({
                     if (!service.destroyed) commitKey(spec, allowRetry = false)
@@ -304,12 +291,13 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         enterActionId = editorInfo?.actionId ?: 0
         enterPackage = editorInfo?.packageName.orEmpty()
         val iconRes = enterIconRes()
-        Log.d(
-            "ENTER",
-            "show action=${enterActionName()} multiline=$enterMultiline " +
-                "noEnter=$enterNoAction package=$enterPackage " +
-                "label=${enterActionLabelText.ifEmpty { "-" }} " +
-                "icon=${iconRes?.let { service.resources.getResourceEntryName(it) } ?: "-"}"
+        Diag.d(
+            "ENTER", "state",
+            "action" to enterActionName(),
+            "multiline" to enterMultiline,
+            "noEnter" to enterNoAction,
+            "hasLabel" to enterActionLabelText.isNotEmpty(),
+            "hasIcon" to (iconRes != null)
         )
     }
 
@@ -466,10 +454,12 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         }
 
     private fun logEnterPress(kind: String, branch: String) {
-        Log.d(
-            "ENTER",
-            "press $kind $branch multiline=$enterMultiline " +
-                "noEnter=$enterNoAction package=$enterPackage"
+        Diag.d(
+            "ENTER", "press",
+            "kind" to kind,
+            "branch" to branch,
+            "multiline" to enterMultiline,
+            "noEnter" to enterNoAction
         )
     }
 
@@ -494,7 +484,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         cancelBackspaceRepeat("новое нажатие")
         val ic = service.currentInputConnection
         if (ic == null) {
-            Log.d(TAG_BS, "press: нет подключения к полю — ждём")
+            Diag.d(TAG_BS, "press_no_ic")
             if (allowRetry && !service.destroyed) {
                 service.uiHandler.postDelayed({
                     if (!service.destroyed) startBackspace(allowRetry = false)
@@ -504,10 +494,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         }
         backspacePressTime = SystemClock.uptimeMillis()
         repeatIntervalMs = BACKSPACE_REPEAT_INTERVAL_START_MS
-        Log.d(
-            TAG_BS,
-            "press: " + bsState() + " курсор=" + service.getTextBeforeCursor(ic, 32)
-        )
+        Diag.d(TAG_BS, "press", "hasReplace" to hasAutoReplace(), "copyLen" to localLength())
         deleteBackspace(ic, "down")
         startBackspaceRepeat()
     }
@@ -529,7 +516,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
                 if (!backspaceRepeatActive) return
                 val ic = service.currentInputConnection
                 if (ic == null) {
-                    Log.d(TAG_DELETE, "repeat: нет подключения к полю — повтор остановлен")
+                    Diag.d(TAG_DELETE, "repeat_stopped_no_ic")
                     cancelBackspaceRepeat("нет подключения")
                     return
                 }
@@ -543,12 +530,12 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         }
         repeatRunnable = runnable
         repeatHandler.postDelayed(runnable, BACKSPACE_REPEAT_DELAY_MS)
-        val words = if (wordDeleteEnabled()) "стираются" else "не стираются"
-        Log.d(
-            TAG_BS,
-            "repeat: старт через " + BACKSPACE_REPEAT_DELAY_MS + " мс, шаг " +
-                BACKSPACE_REPEAT_INTERVAL_START_MS + " мс, слова после " +
-                BACKSPACE_WORD_DELETE_HOLD_MS + " мс (" + words + ")"
+        Diag.d(
+            TAG_BS, "repeat_start",
+            "delayMs" to BACKSPACE_REPEAT_DELAY_MS,
+            "intervalMs" to BACKSPACE_REPEAT_INTERVAL_START_MS,
+            "wordDeleteAfterMs" to BACKSPACE_WORD_DELETE_HOLD_MS,
+            "wordDeleteEnabled" to wordDeleteEnabled()
         )
     }
 
@@ -607,7 +594,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
     fun stopBackspace(reason: String = "отпускание") {
         cancelBackspaceRepeat(reason)
         val held = if (backspacePressTime == 0L) 0L else SystemClock.uptimeMillis() - backspacePressTime
-        Log.d(TAG_BS, "release: " + reason + ", держали " + held + " мс; " + bsState())
+        Diag.d(TAG_BS, "release", "reason" to reason, "heldMs" to held, "hasReplace" to hasAutoReplace(), "copyLen" to localLength())
         service.snippetPanel.refresh()
         service.suggestionEngine.updateSuggestions()
     }
@@ -653,10 +640,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         service.snippetPanel.refresh()
         // Звук пробела — после ввода символа, а не при нажатии.
         service.playKeySound(KeySoundKind.SPACE, letterKey = false)
-        Log.d(
-            "KB",
-            "input space " + (SystemClock.uptimeMillis() - downTime) + "ms"
-        )
+        Diag.d("KB", "input_space", "ms" to (SystemClock.uptimeMillis() - downTime))
     }
 
     /**
@@ -726,7 +710,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         // слово. Любой другой ввод или перемещение курсора запись обнулят.
         // Если слово не изменилось, откатывать нечего.
         if (corrected.equals(token, ignoreCase = true)) {
-            Log.d(TAG_BS, "автозамена: слово не изменилось, откат не нужен; " + bsState())
+            Diag.d(TAG_BS, "autocorrect_noop", "copyLen" to localLength())
             return true
         }
         lastAutoReplace = AutoReplace(
@@ -734,10 +718,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
             replacement = output,
             suffix = suffix
         )
-        Log.d(
-            TAG_BS,
-            "автозамена: '" + token + "' -> '" + output + "'; откат доступен; " + bsState()
-        )
+        Diag.d(TAG_BS, "autocorrect_applied", "tokenLen" to token.length, "outputLen" to output.length, "copyLen" to localLength())
         return true
     }
 
@@ -904,7 +885,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val extracted = try {
             ic.getExtractedText(null, 0)
         } catch (t: Throwable) {
-            Log.e("KB", "getExtractedText failed", t)
+            Diag.e("KB", "get_extracted_text_failed", t)
             null
         }
         if (extracted != null && extracted.text != null && extracted.startOffset == 0) {
@@ -925,7 +906,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val selected = try {
             ic.getSelectedText(0)?.toString().orEmpty()
         } catch (t: Throwable) {
-            Log.e("KB", "getSelectedText failed", t)
+            Diag.e("KB", "get_selected_text_failed", t)
             ""
         }
         if (selected.isNotEmpty()) {
@@ -946,7 +927,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         try {
             ic.setSelection(start, end)
         } catch (t: Throwable) {
-            Log.e("KB", "setSelection failed", t)
+            Diag.e("KB", "set_selection_failed", t)
         }
         commitText(ic, translated)
         service.suggestionEngine.updateSuggestions()
@@ -962,7 +943,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         try {
             ic.setSelection(undo.start, undo.start + undo.translated.length)
         } catch (t: Throwable) {
-            Log.e("KB", "setSelection failed", t)
+            Diag.e("KB", "set_selection_failed", t)
         }
         commitText(ic, undo.original)
         service.suggestionEngine.updateSuggestions()
@@ -1021,15 +1002,11 @@ internal class InputActions(private val service: EmptyKeyboardService) {
                 // кончиться и до курсора, и после него.
                 localInvalidate()
                 clearAutoReplace()
-                Log.d(
-                    TAG_BS,
-                    "$source: удаление выделения " + selected.length + " симв. — " +
-                        "commitText(\"\", 1) = $ok; " + bsState()
-                )
+                Diag.d(TAG_BS, "delete_selection", "source" to source, "len" to selected.length, "ok" to ok, "hasReplace" to hasAutoReplace())
                 refreshAfterDelete(source)
                 return
             }
-            Log.d(TAG_BS, "$source: выделение не подтверждено — стираем символ; " + bsState())
+            Diag.d(TAG_BS, "selection_not_confirmed", "source" to source, "hasReplace" to hasAutoReplace())
         }
 
         // Откат автозамены: один раз, сразу после неё.
@@ -1049,7 +1026,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val before = service.getTextBeforeCursor(ic, if (wordMode) WORD_LOOKBACK else 2)
         val count = if (wordMode) wordUnits(before) else trailingUnits(before)
         if (count == 0) {
-            Log.d(TAG_BS, "$source: перед курсором пусто — стирать нечего; " + bsState())
+            Diag.d(TAG_BS, "delete_empty", "source" to source, "hasReplace" to hasAutoReplace())
             // Перед курсором пусто: стирать больше нечего, повтор останавливаем.
             // Иначе он крутился бы вхолостую, пока клавишу держат.
             cancelBackspaceRepeat("перед курсором пусто")
@@ -1059,12 +1036,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val deleted = ic.deleteSurroundingText(count, 0)
         if (deleted) {
             localDrop(count)
-            Log.d(
-                TAG_BS,
-                "$source: deleteSurroundingText($count, 0) = true, стёрто '" +
-                    before.takeLast(count) + "'" + (if (wordMode) " (слово)" else "") +
-                    "; " + bsState()
-            )
+            Diag.d(TAG_BS, "delete_surrounding", "source" to source, "count" to count, "ok" to true, "wordMode" to wordMode, "hasReplace" to hasAutoReplace())
         } else {
             // Поле отказало стирать: скорее всего, это composing-регион.
             // Трогаем его только когда он и правда активен.
@@ -1074,10 +1046,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
                 val cut = trailingUnits(composing)
                 val shortened = composing.substring(0, composing.length - cut)
                 val ok = ic.setComposingText(shortened, 1)
-                Log.d(
-                    TAG_BS,
-                    "$source: composing '" + composing + "' — setComposingText = $ok; " + bsState()
-                )
+                Diag.d(TAG_BS, "delete_composing", "source" to source, "composingLen" to composing.length, "cut" to cut, "ok" to ok)
                 if (ok) {
                     refreshAfterDelete(source)
                     return
@@ -1087,11 +1056,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
             // Так стирают поля, которые не принимают SurroundingText, иначе
             // Backspace в них молча ничего не делал.
             val sent = sendDeleteKeyEvent(ic)
-            Log.d(
-                TAG_BS,
-                "$source: deleteSurroundingText($count, 0) = false, composing не найден, " +
-                    "KEYCODE_DEL отправлен = $sent; " + bsState()
-            )
+            Diag.d(TAG_BS, "delete_fallback_key", "source" to source, "count" to count, "sent" to sent, "hasReplace" to hasAutoReplace())
         }
         refreshAfterDelete(source)
     }
@@ -1105,7 +1070,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
         true
     } catch (t: Throwable) {
-        Log.e(TAG_DELETE, "KEYCODE_DEL failed", t)
+        Diag.e(TAG_DELETE, "keycode_del_failed", t)
         false
     }
 
@@ -1126,32 +1091,19 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         lastAutoReplace = null
         val copy = localBefore
         if (copy == null || !copy.endsWith(replace.replacement)) {
-            Log.d(
-                TAG_BS,
-                "откат замены невозможен: в поле нет '" + replace.replacement +
-                    "' (копия=" + localLength() + ")"
-            )
+            Diag.d(TAG_BS, "rollback_no_match", "copyLen" to localLength(), "replacementLen" to replace.replacement.length)
             return false
         }
         if (!ic.deleteSurroundingText(replace.replacement.length, 0)) {
             localInvalidate()
-            Log.d(
-                TAG_BS,
-                "откат замены не удался: deleteSurroundingText(" +
-                    replace.replacement.length + ", 0) = false"
-            )
+            Diag.d(TAG_BS, "rollback_delete_failed", "replacementLen" to replace.replacement.length)
             return false
         }
         localBefore = copy.dropLast(replace.replacement.length)
         val suffix = if (replace.suffix.firstOrNull()?.isWhitespace() == true) "" else replace.suffix
         val restored = replace.original + suffix
         commitText(ic, restored)
-        Log.d(
-            TAG_BS,
-            "откат замены: '" + replace.original + "' вместо '" + replace.replacement +
-                "' — deleteSurroundingText(" + replace.replacement.length + ", 0) + " +
-                "commitText('" + restored + "'); копия=" + localLength()
-        )
+        Diag.d(TAG_BS, "rollback_done", "originalLen" to replace.original.length, "replacementLen" to replace.replacement.length, "restoredLen" to restored.length, "copyLen" to localLength())
         return true
     }
 
@@ -1207,7 +1159,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         return try {
             ic.getSelectedText(0)
         } catch (t: Throwable) {
-            Log.e(TAG_DELETE, "getSelectedText failed", t)
+            Diag.e(TAG_DELETE, "get_selected_text_failed", t)
             null
         }
     }
@@ -1228,7 +1180,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val extracted = try {
             ic.getExtractedText(null, 0)
         } catch (t: Throwable) {
-            Log.e(TAG_DELETE, "getExtractedText failed", t)
+            Diag.e(TAG_DELETE, "get_extracted_text_failed", t)
             null
         } ?: return null
         val text = extracted.text?.toString().orEmpty()
@@ -1249,7 +1201,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
         val extracted = try {
             ic.getExtractedText(null, 0)
         } catch (t: Throwable) {
-            Log.e(TAG_DELETE, "getExtractedText failed", t)
+            Diag.e(TAG_DELETE, "get_extracted_text_failed", t)
             null
         } ?: return null
         val text = extracted.text?.toString() ?: return null
@@ -1279,7 +1231,7 @@ internal class InputActions(private val service: EmptyKeyboardService) {
 
     /** Отправка текста в поле ввода с отладочной отметкой. */
     private fun commitText(ic: InputConnection, text: String) {
-        Log.d("KB", "commit " + text)
+        Diag.d("KB", "commit", "len" to text.length)
         ic.commitText(text, 1)
         // Ввод изменил поле: копия текста поправлена, а откат автозамены
         // обнулён — после любого ввода откатывать уже нечего.

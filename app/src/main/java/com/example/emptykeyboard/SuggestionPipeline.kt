@@ -1,7 +1,6 @@
 package com.example.emptykeyboard
 
 import android.os.SystemClock
-import android.util.Log
 import com.example.emptykeyboard.EmptyKeyboardService.Language
 import com.example.emptykeyboard.EmptyKeyboardService.Page
 import java.util.concurrent.Executors
@@ -471,7 +470,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
         try {
             executor.schedule({ runCompute(gen, request, key) }, delay, TimeUnit.MILLISECONDS)
         } catch (t: RejectedExecutionException) {
-            Log.e(TAG, "очередь подсказок закрыта", t)
+            Diag.e(TAG, "queue_rejected", t)
         }
     }
 
@@ -509,7 +508,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
         try {
             executor.execute { runCompute(gen, request, key) }
         } catch (t: RejectedExecutionException) {
-            Log.e(TAG, "очередь подсказок закрыта", t)
+            Diag.e(TAG, "queue_rejected", t)
         }
     }
 
@@ -535,11 +534,11 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
                 try {
                     runTouchSearch(typed, language, type, engine.contextWords(before, language))
                 } catch (t: Throwable) {
-                    Log.e(TAG, "поиск по шумовому каналу не удался", t)
+                    Diag.e(TAG, "touch_search_failed", t)
                 }
             }
         } catch (t: RejectedExecutionException) {
-            Log.e(TAG, "поиск по шумовому каналу отклонён", t)
+            Diag.e(TAG, "touch_search_rejected", t)
         }
     }
 
@@ -621,7 +620,7 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
         val result = try {
             compute(request, deadline)
         } catch (t: Throwable) {
-            Log.e(TAG, "расчёт подсказок не удался", t)
+            Diag.e(TAG, "compute_failed", t)
             null
         }
         if (result == null) return
@@ -632,13 +631,15 @@ internal class SuggestionPipeline(private val engine: SuggestionEngine) {
         }
         lastResult = result
         val total = SystemClock.uptimeMillis() - startedAt
-        Log.d(
-            TAG,
-            "конвейер ${total} мс (сбор ${result.timings["сбор"] ?: 0}, " +
-                "оценка ${result.timings["оценка"] ?: 0}, " +
-                "отбор ${result.timings["отбор"] ?: 0}), префикс=${request.prefix}, " +
-                "контекст=${request.context.joinToString(" ")}, " +
-                "кандидатов=${result.ranked.size}"
+        Diag.d(
+            TAG, "pipeline_done",
+            "ms" to total,
+            "gatherMs" to (result.timings["сбор"] ?: 0L),
+            "scoreMs" to (result.timings["оценка"] ?: 0L),
+            "rankMs" to (result.timings["отбор"] ?: 0L),
+            "prefixLen" to request.prefix.length,
+            "contextSize" to request.context.size,
+            "candidates" to result.ranked.size
         )
         service.uiHandler.post {
             if (service.destroyed) return@post
