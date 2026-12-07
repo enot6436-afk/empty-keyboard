@@ -25,6 +25,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
+/** Подкаталог кэша для временных копий снимка, отдаваемых на вставку. */
+private const val SHARE_CACHE_DIR = "screenshot_share"
+
 /**
  * Свежие скриншоты: наблюдение за галереей и миниатюра последнего снимка.
  *
@@ -139,6 +142,10 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
      */
     internal fun updateObservation(checkNow: Boolean = true) {
         val shouldObserve = service.recentScreenshotsEnabled && hasPermission()
+        // Выключенная функция (или отозванное разрешение) не должна
+        // оставлять на диске временные копии снимков: вставлять их больше
+        // нельзя, а сам файл пережил бы перезапуск клавиатуры.
+        if (!shouldObserve) clearShareCache()
         if (shouldObserve != observing) {
             observing = shouldObserve
             try {
@@ -246,6 +253,7 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
             executor.shutdownNow()
         } catch (_: Throwable) {
         }
+        clearShareCache()
         current = null
         listeners.clear()
     }
@@ -256,17 +264,23 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
      */
     private fun onMediaChanged() {
         if (!observing || service.destroyed) return
+        // В парольном/чувствительном поле временную копию не готовим: файл
+        // снимка не должен появляться в кэше, пока пользователь вводит секрет.
+        if (!shareCacheAllowed()) return
         try {
             executor.execute {
+                if (!shareCacheAllowed()) return@execute
                 val record = findLatestScreenshot() ?: return@execute
                 // Тот же снимок, но временная копия для вставки уже готова:
                 // делать нечего. Если копии нет (не хватило разрешения, сбой
                 // чтения), пробуем подготовить её ещё раз.
                 if (current?.uri == record.uri && current?.shareUri != null) return@execute
+                // Поле могло стать чувствительным, пока шёл запрос к галерее.
+                if (!shareCacheAllowed()) return@execute
                 val thumbnail = loadThumbnail(record.uri)
                 val shareUri = prepareShareUri(record.uri, record.capturedAt)
                 mainHandler.post {
-                    if (service.destroyed) return@post
+                    if (!shareCacheAllowed()) return@post
                     current = Shot(record.uri, record.capturedAt, thumbnail, shareUri)
                     notifyListeners()
                 }
@@ -274,6 +288,21 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
         } catch (t: Throwable) {
             Diag.e(TAG, "screenshot watch failed", t)
         }
+    }
+
+    /**
+     * Можно ли сейчас готовить временную копию снимка: сервис ещё жив, а
+     * текущее поле не является паролем/чувствительным вводом.
+     */
+    private fun shareCacheAllowed(): Boolean {
+        if (service.destroyed) return false
+        if (service.isSensitiveInput()) return false
+        return true
+    }
+
+    /** Удалить только свой подкаталог временных копий снимков. */
+    private fun clearShareCache() {
+        clearScreenshotShareCache(service.cacheDir)
     }
 
     /**
@@ -350,12 +379,14 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
      * `commitContent` и буфер обмена даёт не каждое приложение.
      *
      * Копия живёт только в кэше и удаляется сама: при следующем снимке
-     * остаются два самых свежих файла. На диск клавиатуры и в сеть ничего
+     * остаются два самых свежих файла. При выключении функции и уничтожении
+     * сервиса каталог очищается целиком. На диск клавиатуры и в сеть ничего
      * не уходит.
      */
     private fun prepareShareUri(uri: Uri, capturedAt: Long): Uri? {
+        if (!shareCacheAllowed()) return null
         return try {
-            val dir = File(service.cacheDir, "screenshot_share").apply { mkdirs() }
+            val dir = File(service.cacheDir, SHARE_CACHE_DIR).apply { mkdirs() }
             // Расширение берём из настоящего типа картинки: если снимок
             // сохранён как JPEG, файл с именем .png отдавал бы неверный mime,
             // и часть приложений отказывалась его читать.
@@ -379,7 +410,14 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
                     ?.forEach { it.delete() }
             } catch (_: Throwable) {
             }
-            FileProvider.getUriForFile(service, "${service.packageName}.screenshots", file)
+            if (!shareCacheAllowed()) {
+                // Пока копировался файл, поле стало парольным или сервис
+                // уничтожили: убираем копию, чтобы она не пережила контекст.
+                file.delete()
+                null
+            } else {
+                FileProvider.getUriForFile(service, "${service.packageName}.screenshots", file)
+            }
         } catch (t: Throwable) {
             Diag.e(TAG, "share copy failed", t)
             null
@@ -490,6 +528,19 @@ internal class RecentScreenshots(private val service: EmptyKeyboardService) {
             Diag.e(TAG, "screenshot copy to clipboard failed", t)
             false
         }
+    }
+}
+
+/**
+ * Удаляет только подкаталог временных копий снимков внутри [cacheDir].
+ * Остальные файлы кэша приложения не трогаются.
+ */
+internal fun clearScreenshotShareCache(cacheDir: File) {
+    try {
+        val dir = File(cacheDir, SHARE_CACHE_DIR)
+        if (dir.isDirectory) dir.deleteRecursively()
+    } catch (t: Throwable) {
+        Diag.e("SHOT", "share cache clear failed", t)
     }
 }
 
