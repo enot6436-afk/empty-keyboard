@@ -170,6 +170,14 @@ internal const val PREF_TOOLBAR_COLLAPSED = "toolbar_collapsed"
 internal const val PREF_LONG_PRESS_DELAY = "long_press_delay_ms"
 
 /**
+ * Ключ настройки: пользователь принял предупреждение о том, что системный
+ * распознаватель речи может отправить аудио в интернет.
+ *
+ * Офлайн-режим это предупреждение не показывает.
+ */
+internal const val PREF_VOICE_ONLINE_NOTICE_ACCEPTED = "voice_online_notice_accepted"
+
+/**
  * Ключ настройки: стирать ли слова при удержании Backspace.
  *
  * Выключено по умолчанию: удержание стирает по символу, а ускорение и

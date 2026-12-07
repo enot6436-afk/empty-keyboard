@@ -32,8 +32,12 @@ import androidx.core.content.ContextCompat
  *
  * Распознавание идёт на устройстве, если там есть офлайновый движок: сеть тогда
  * не нужна. Если движка для языка нет, запись переходит на обычный системный
- * распознаватель, которому сеть нужна. Какой режим получился, показывают
- * настройки приложения (`VoiceRecognition`).
+ * распознаватель, которому сеть нужна; аудио при этом может уйти за пределы
+ * устройства. Какой режим получился, показывают настройки приложения
+ * (`VoiceRecognition`).
+ *
+ * Перед первой записью в онлайн-режиме показывается однократное предупреждение.
+ * Офлайн-режим запускается без лишнего диалога.
  *
  * Разрешение на микрофон здесь не запрашивается: из сервиса диалог разрешения
  * показать нельзя. Пока разрешения нет, кнопка открывает приложение на экране
@@ -65,7 +69,11 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         val suggestions: View,
         val panel: LinearLayout,
         val dot: View,
-        val label: TextView
+        val label: TextView,
+        val notice: LinearLayout,
+        val noticeText: TextView,
+        val noticeAllow: Button,
+        val noticeCancel: Button
     ) {
         var pulse: ObjectAnimator? = null
     }
@@ -74,6 +82,9 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
 
     private var recognizer: SpeechRecognizer? = null
     private var recording = false
+
+    /** Показано ли предупреждение о возможной передаче аудио в сеть. */
+    private var onlineNoticeVisible = false
 
     /** Режим, в котором работает текущий распознаватель. */
     private var currentMode: VoiceRecognition.Mode? = null
@@ -148,8 +159,87 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
                 addView(label)
                 addView(stop)
             }
+            val noticeText = TextView(service).apply {
+                text = service.getString(R.string.voice_online_notice)
+                setTextColor(service.styler.rowTextColor())
+                textSize = 12f
+                maxLines = 4
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val noticeCancel = Button(service).apply {
+                text = service.getString(R.string.voice_online_notice_cancel)
+                isAllCaps = false
+                textSize = 12f
+                minWidth = 0
+                minHeight = 0
+                setPadding(service.dp(10), 0, service.dp(10), 0)
+                setTextColor(service.styler.rowTextColor())
+                background = service.styler.makeSuggestionBackground(false)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    service.dp(28)
+                )
+                setOnClickListener { hideOnlineNotice() }
+            }
+            val noticeAllow = Button(service).apply {
+                text = service.getString(R.string.voice_online_notice_allow)
+                isAllCaps = false
+                textSize = 12f
+                minWidth = 0
+                minHeight = 0
+                setPadding(service.dp(10), 0, service.dp(10), 0)
+                setTextColor(service.styler.accentTextColor())
+                background = service.styler.makeVoiceStopBackground()
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    service.dp(28)
+                ).apply {
+                    marginStart = service.dp(6)
+                }
+                setOnClickListener { acceptOnlineNotice() }
+            }
+            val noticeButtons = LinearLayout(service).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = service.dp(4)
+                }
+                addView(noticeCancel)
+                addView(noticeAllow)
+            }
+            val notice = LinearLayout(service).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                setPadding(service.dp(10), service.dp(2), service.dp(10), service.dp(2))
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+                addView(noticeText)
+                addView(noticeButtons)
+            }
             container.addView(panel)
-            entries.add(Entry(button, container, suggestions, panel, dot, label))
+            container.addView(notice)
+            entries.add(
+                Entry(
+                    button,
+                    container,
+                    suggestions,
+                    panel,
+                    dot,
+                    label,
+                    notice,
+                    noticeText,
+                    noticeAllow,
+                    noticeCancel
+                )
+            )
             button.setOnClickListener { toggle() }
             updateAvailability()
         } catch (t: Throwable) {
@@ -172,6 +262,9 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
     fun toggle() {
         if (recording) {
             stop()
+        } else if (onlineNoticeVisible) {
+            // Повторное нажатие на микрофон закрывает предупреждение.
+            hideOnlineNotice()
         } else {
             start()
         }
@@ -194,6 +287,11 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         val engine = ensureRecognizer()
         if (engine == null) {
             showToast(service.getString(R.string.voice_unavailable))
+            return
+        }
+        if (currentMode == VoiceRecognition.Mode.ONLINE && !onlineNoticeAccepted()) {
+            // Аудио уйдёт в системный сервис: сначала спрашиваем один раз.
+            showOnlineNotice()
             return
         }
         try {
@@ -248,6 +346,11 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
                     ColorStateList.valueOf(service.styler.voiceIconTint(recording))
                 )
                 entry.label.setTextColor(service.styler.rowTextColor())
+                entry.noticeText.setTextColor(service.styler.rowTextColor())
+                entry.noticeCancel.setTextColor(service.styler.rowTextColor())
+                entry.noticeCancel.background = service.styler.makeSuggestionBackground(false)
+                entry.noticeAllow.setTextColor(service.styler.accentTextColor())
+                entry.noticeAllow.background = service.styler.makeVoiceStopBackground()
                 (entry.panel.getChildAt(2) as? Button)?.let { stopButton ->
                     stopButton.setTextColor(service.styler.accentTextColor())
                     stopButton.background = service.styler.makeVoiceStopBackground()
@@ -340,6 +443,14 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         if (!recording) return
         offlineFailedTag = languageTag()
         destroyRecognizer()
+        if (!onlineNoticeAccepted()) {
+            // Офлайн не справился: перед переходом в сеть показываем
+            // предупреждение, если пользователь ещё его не принял.
+            recording = false
+            hidePanel()
+            showOnlineNotice()
+            return
+        }
         val engine = ensureRecognizer()
         if (engine == null) {
             recording = false
@@ -428,8 +539,10 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         val clipboardOpen = service.clipboardPanel.isAnyOpen()
         val translationOpen = service.translationPanel.isAnyOpen()
         val replyOpen = service.replyPanel.isAnyOpen()
+        onlineNoticeVisible = false
         for (entry in entries) {
             entry.panel.visibility = View.GONE
+            entry.notice.visibility = View.GONE
             if (!clipboardOpen && !translationOpen && !replyOpen) {
                 entry.suggestions.visibility = View.VISIBLE
             }
@@ -439,6 +552,62 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         // Строка подсказок снова обычной высоты: окно должно сжаться,
         // иначе под клавиатурой останется пустая полоса.
         service.requestKeyboardWindowResize()
+    }
+
+    /**
+     * Предупреждение перед первой онлайн-записью.
+     *
+     * Показывается вместо строки подсказок; панели закрываются так же, как
+     * при обычном старте записи. Офлайн-режим этот путь не проходит.
+     */
+    private fun showOnlineNotice() {
+        onlineNoticeVisible = true
+        service.clipboardPanel.closeAll()
+        service.translationPanel.closeAll()
+        service.replyPanel.closeAll()
+        service.snippetPanel.hide()
+        for (entry in entries) {
+            entry.panel.visibility = View.GONE
+            entry.notice.visibility = View.VISIBLE
+            entry.suggestions.visibility = View.GONE
+            stopPulse(entry)
+        }
+        applyTheme()
+        service.requestKeyboardWindowResize()
+        Diag.i("KB", "voice_online_notice_shown")
+    }
+
+    /** Закрывает предупреждение и возвращает строку подсказок. */
+    private fun hideOnlineNotice() {
+        if (!onlineNoticeVisible) return
+        onlineNoticeVisible = false
+        val clipboardOpen = service.clipboardPanel.isAnyOpen()
+        val translationOpen = service.translationPanel.isAnyOpen()
+        val replyOpen = service.replyPanel.isAnyOpen()
+        for (entry in entries) {
+            entry.notice.visibility = View.GONE
+            if (!clipboardOpen && !translationOpen && !replyOpen) {
+                entry.suggestions.visibility = View.VISIBLE
+            }
+        }
+        applyTheme()
+        service.requestKeyboardWindowResize()
+    }
+
+    /** Пользователь согласился: запоминаем и повторяем попытку записи. */
+    private fun acceptOnlineNotice() {
+        service.prefs.edit().putBoolean(PREF_VOICE_ONLINE_NOTICE_ACCEPTED, true).apply()
+        hideOnlineNotice()
+        Diag.i("KB", "voice_online_notice_accepted")
+        start()
+    }
+
+    /** Принято ли предупреждение раньше. */
+    private fun onlineNoticeAccepted(): Boolean = try {
+        service.prefs.getBoolean(PREF_VOICE_ONLINE_NOTICE_ACCEPTED, false)
+    } catch (t: Throwable) {
+        Diag.e("KB", "voice online notice pref failed", t)
+        false
     }
 
     /** Точка индикатора мигает, пока идёт запись. */

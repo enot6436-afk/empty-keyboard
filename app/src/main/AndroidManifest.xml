@@ -5,8 +5,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!--
-        Сеть нужна только экрану «Сгенерировать фон» (WallpaperGeneratorActivity).
-        Клавиатура (EmptyKeyboardService) сетевого кода не содержит.
+        Сеть нужна экрану «Сгенерировать фон» (WallpaperGeneratorActivity),
+        панели ответа и голосовому вводу через системный SpeechRecognizer.
+        Собственного сетевого кода клавиатура (EmptyKeyboardService) не
+        содержит: при отсутствии офлайн-движка аудио передаёт системный
+        сервис распознавания.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 

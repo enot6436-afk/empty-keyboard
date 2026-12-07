@@ -78,7 +78,7 @@
     <string name="main_status_action">Открыть настройки клавиатуры</string>
     <string name="settings_group_appearance_links">ТЕМЫ И ОФОРМЛЕНИЕ</string>
     <string name="settings_digit_row_note">Ряд цифр меняет раскладку сразу. Посмотреть клавиши можно в «Внешний вид → Раскладка».</string>
-    <string name="settings_voice_hint">Кнопка микрофона появляется на клавиатуре. Разрешение запрашивается при первом нажатии.</string>
+    <string name="settings_voice_hint">Кнопка микрофона появляется на клавиатуре. Клавиатура предпочитает офлайн-распознавание; если офлайн-движка нет, системный распознаватель может отправить аудио в интернет. Разрешение запрашивается при первом нажатии.</string>
     <string name="settings_learned_export_hint">Сохранить слова и статистику в файл</string>
     <string name="settings_learned_import_hint">Загрузить слова и статистику из файла</string>
     <string name="settings_learned_size_title">Размер выученного</string>
@@ -291,19 +291,22 @@
     <string name="voice_password_blocked">В поле пароля микрофон не работает</string>
     <string name="voice_permission_missing">Нет доступа к микрофону</string>
     <string name="voice_open_permission_failed">Не удалось открыть экран разрешения</string>
+    <string name="voice_online_notice">Предпочитаем офлайн. Если офлайн-движка нет, системный распознаватель может отправить аудио в интернет.</string>
+    <string name="voice_online_notice_allow">Продолжить</string>
+    <string name="voice_online_notice_cancel">Отмена</string>
 
     <!-- Голосовой ввод в настройках -->
     <string name="main_voice_row">Голосовой ввод</string>
     <string name="main_voice_row_offline">Офлайн, без сети: %1$s</string>
     <string name="main_voice_row_offline_unknown">Офлайн, без сети</string>
-    <string name="main_voice_row_online">Онлайн, нужен интернет</string>
+    <string name="main_voice_row_online">Онлайн: аудио может уходить в интернет</string>
     <string name="main_voice_lang_ru">русский</string>
     <string name="main_voice_lang_en">английский</string>
 
     <!-- Экран запроса разрешения на микрофон -->
     <string name="mic_screen_title">Голосовой ввод</string>
     <string name="mic_permission_title">Доступ к микрофону</string>
-    <string name="mic_permission_message">Клавиатура распознаёт речь системным распознавателем и вводит текст сама. Для этого нужен доступ к микрофону. Запись идёт только в момент нажатия на кнопку микрофона, в полях паролей микрофон не включается.</string>
+    <string name="mic_permission_message">Клавиатура предпочитает офлайн-распознавание на устройстве. Если офлайновый движок недоступен, используется системный распознаватель, и аудио может отправляться в интернет. Для записи нужен доступ к микрофону. Запись идёт только в момент нажатия на кнопку микрофона, в полях паролей микрофон не включается.</string>
     <string name="mic_permission_request">Разрешить</string>
     <string name="mic_permission_needed">Разрешение ещё не выдано</string>
     <string name="mic_permission_granted">Разрешение получено, микрофон можно использовать</string>

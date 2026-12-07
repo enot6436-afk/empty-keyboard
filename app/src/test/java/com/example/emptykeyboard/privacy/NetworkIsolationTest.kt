@@ -32,7 +32,8 @@ class NetworkIsolationTest {
         "NeuralReranker.kt",
         "UserModel.kt",
         "ClipboardHistory.kt",
-        "ClipboardPanel.kt"
+        "ClipboardPanel.kt",
+        "VoiceInput.kt"
     )
 
     /** Единственные компоненты, которым разрешена сеть. */
