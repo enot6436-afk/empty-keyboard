@@ -108,6 +108,7 @@ class PrivacyGatesTest {
         assertBodyContains("VoiceInput.kt", "start", "service.isSensitiveInput()")
         assertBodyContains("VoiceInput.kt", "updateAvailability", "service.isSensitiveInput()")
         assertBodyContains("TranslationPanel.kt", "translateTo", "service.isSensitiveInput()")
+        assertBodyContains("TranslationPanel.kt", "openList", "service.isSensitiveInput()")
         assertBodyContains("ReplyPanel.kt", "open", "service.isSensitiveInput()")
         assertBodyContains("ReplyPanel.kt", "send", "service.isSensitiveInput()")
         assertBodyContains("RecentScreenshot.kt", "fieldAcceptsImages", "service.isSensitiveInput()")

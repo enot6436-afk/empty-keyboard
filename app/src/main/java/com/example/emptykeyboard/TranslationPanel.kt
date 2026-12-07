@@ -256,6 +256,12 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
 
     /** Открывает панель со списком языков, доступных для перевода. */
     private fun openList() {
+        // В полях паролей панель перевода не открывается: защищает метод,
+        // а не только отключённая кнопка.
+        if (service.isSensitiveInput()) {
+            showToast(service.getString(R.string.translation_password_blocked))
+            return
+        }
         // Панель буфера обмена и перевод несовместимы: буфер закрываем.
         service.clipboardPanel.closeAll()
         // Панель ответа и перевод несовместимы: ответ закрываем.
