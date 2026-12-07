@@ -9,7 +9,7 @@
 | IME-сервис | `com.example.emptykeyboard/.EmptyKeyboardService` |
 | Язык | Kotlin, UI — обычные View (не Compose) |
 | minSdk / targetSdk / compileSdk | 24 / 34 / 34 |
-| Версия | versionCode 3, versionName 1.2 |
+| Версия | versionCode 4, versionName 1.3 |
 | ABI | `arm64-v8a`, `armeabi-v7a` (x86_64 нет — эмулятор видит только debug) |
 | Git | [enot6436-afk/empty-keyboard](https://github.com/enot6436-afk/empty-keyboard) |
 | Подпись | `release.jks` + `keystore.properties` в корне (в git не попадают) |
