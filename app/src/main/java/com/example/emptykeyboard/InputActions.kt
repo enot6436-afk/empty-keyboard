@@ -137,8 +137,18 @@ internal class InputActions(private val service: EmptyKeyboardService) {
      * клавиатуры — курсор сдвинули или текст поправили. При расхождении
      * копия сбрасывается и заводится заново из поля, а откат автозамены
      * обнуляется: поля, которого ждал откат, уже нет.
+     *
+     * В чувствительном/парольном поле хвост текста не читаем и не храним:
+     * локальная копия и откат автозамены очищаются.
      */
     internal fun syncLocalCopy() {
+        if (service.isSensitiveInput()) {
+            if (localBefore != null || lastAutoReplace != null) {
+                localBefore = null
+                lastAutoReplace = null
+            }
+            return
+        }
         val ic = service.currentInputConnection ?: return
         val copy = localBefore
         // Сверяем хвост: столько символов, сколько в копии.

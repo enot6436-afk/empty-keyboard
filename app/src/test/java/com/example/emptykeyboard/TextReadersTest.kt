@@ -24,8 +24,6 @@ class TextReadersTest {
     private val allowlist = setOf(
         "EmptyKeyboardService.kt#getTextBeforeCursor",
         "EmptyKeyboardService.kt#getTextAfterCursor",
-        // Локальная копия для отката автозамены: только память процесса.
-        "InputActions.kt#syncLocalCopy",
         // Пробел: один символ нужен для двойного пробела.
         "InputActions.kt#onSpaceTap",
         "InputActions.kt#replaceLastCharWith",
@@ -44,6 +42,8 @@ class TextReadersTest {
         "InputActions.kt#replacePreviousWord" to "service.suggestionsBlocked()",
         "InputActions.kt#commitSwipeWord" to "service.suggestionsBlocked()",
         "InputActions.kt#textForTranslation" to "service.isSensitiveInput()",
+        // Локальная копия хвоста поля: в sensitive-поле не читаем и не храним.
+        "InputActions.kt#syncLocalCopy" to "service.isSensitiveInput()",
         "SuggestionEngine.kt#trainBoundary" to "learningAllowed()",
         "SuggestionPipeline.kt#requestUpdate" to "service.suggestionsBlocked()",
         "SuggestionPipeline.kt#requestSwipe" to "service.suggestionsBlocked()",
@@ -99,6 +99,22 @@ class TextReadersTest {
                 entry in actual
             )
         }
+    }
+
+    @Test
+    fun syncLocalCopyClearsLocalStateInSensitiveFieldWithoutReading() {
+        val body = SourceScan.functionBody("InputActions.kt", "syncLocalCopy")
+        assertTrue("в InputActions.kt нет syncLocalCopy", body != null)
+        val gate = body!!.indexOf("service.isSensitiveInput()")
+        val read = body.indexOf("getTextBeforeCursor(")
+        assertTrue("syncLocalCopy должен проверять sensitive-гейт", gate >= 0)
+        assertTrue("syncLocalCopy должен читать поле в обычном пути", read >= 0)
+        assertTrue("гейт должен быть до чтения", gate < read)
+        assertTrue("sensitive-ветка должна очищать localBefore", body.contains("localBefore = null"))
+        assertTrue("sensitive-ветка должна очищать lastAutoReplace", body.contains("lastAutoReplace = null"))
+        // В sensitive-ветке должен быть ранний выход до чтения.
+        val returnAfterGate = body.indexOf("return", gate)
+        assertTrue("sensitive-ветка должна выходить до чтения", returnAfterGate in gate until read)
     }
 
     private fun lineOf(src: String, index: Int): Int =
