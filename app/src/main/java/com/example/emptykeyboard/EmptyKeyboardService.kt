@@ -128,6 +128,19 @@ class EmptyKeyboardService : InputMethodService() {
     internal var lastTouchableRegion = ""
 
     internal var keyboardRoot: LinearLayout? = null
+
+    /**
+     * Размер экрана и ориентация, под которые собран текущий вид.
+     *
+     * Высоты рядов зашиваются в `LayoutParams` при сборке по бюджету текущего
+     * экрана. После поворота экран становится ниже, а уже собранные ряды
+     * остаются портретными — поэтому по этой отметке видно, что вид надо
+     * пересобрать (BK-65).
+     */
+    private var builtScreenWidth = 0
+    private var builtScreenHeight = 0
+    private var builtOrientation = Configuration.ORIENTATION_UNDEFINED
+
     internal var ruLettersView: LinearLayout? = null
     internal var enLettersView: LinearLayout? = null
     internal var symbols1View: LinearLayout? = null
@@ -435,7 +448,19 @@ class EmptyKeyboardService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val view = keyboardRoot ?: viewBuilder.createKeyboardView().also { keyboardRoot = it }
+        val cached = keyboardRoot
+        // После поворота экран становится ниже (BK-65). Высоты рядов уже
+        // зашиты в старый вид по бюджету портрета, поэтому такой вид не
+        // годится: собираем клавиатуру заново под текущий экран.
+        val view = if (cached == null || keyboardLayoutStale()) {
+            (cached?.parent as? ViewGroup)?.removeView(cached)
+            viewBuilder.createKeyboardView().also {
+                keyboardRoot = it
+                noteKeyboardBuilt()
+            }
+        } else {
+            cached
+        }
         // После поворота/смены конфигурации система может заново добавить
         // тот же корневой View: отсоединяем от старого родителя, иначе будет
         // IllegalStateException "child already has a parent".
@@ -443,6 +468,26 @@ class EmptyKeyboardService : InputMethodService() {
         ensureKeyboardRootHeight(view)
         logLayoutState("onCreateInputView")
         return view
+    }
+
+    /**
+     * Вид собран под другой экран/ориентацию, чем текущий.
+     *
+     * Пока вид ни разу не собирался, отметка пустая: пересборкой занимается
+     * обычный путь создания вида, а не эта проверка.
+     */
+    private fun keyboardLayoutStale(): Boolean {
+        if (builtScreenWidth <= 0 || builtScreenHeight <= 0) return false
+        return builtScreenWidth != screenWidthPx() ||
+            builtScreenHeight != screenHeightPx() ||
+            builtOrientation != resources.configuration.orientation
+    }
+
+    /** Запоминает экран, под который собраны высоты рядов текущего вида. */
+    private fun noteKeyboardBuilt() {
+        builtScreenWidth = screenWidthPx()
+        builtScreenHeight = screenHeightPx()
+        builtOrientation = resources.configuration.orientation
     }
 
     /**
@@ -688,11 +733,19 @@ class EmptyKeyboardService : InputMethodService() {
         0
     }
 
+    /** Ширина экрана в пикселях: вместе с высотой задаёт отметку сборки вида. */
+    internal fun screenWidthPx(): Int = try {
+        resources.displayMetrics.widthPixels
+    } catch (_: Throwable) {
+        0
+    }
+
     /**
-     * Потолок высоты клавиатуры: доля экрана, которую могут занять ряды.
+     * Потолок высоты клавиатуры: доля экрана, которую может занять окно.
      *
      * Больше этой доли клавиатура не занимает никогда: иначе окно метода
      * ввода растягивается на весь экран, а ряды уходят за его верхний край.
+     * Рядам достаётся эта доля минус подсказки и верхняя панель.
      */
     internal fun keyboardHeightBudgetPx(): Int {
         val screen = screenHeightPx()
@@ -967,7 +1020,7 @@ class EmptyKeyboardService : InputMethodService() {
     private fun reloadLayoutsIfChanged() {
         val stamp = layoutRepository.lastModified()
         if (stamp == loadedLayoutStamp && keyboardRoot != null &&
-            builtGlobeKey == globeKeyEnabled
+            builtGlobeKey == globeKeyEnabled && !keyboardLayoutStale()
         ) {
             return
         }
@@ -995,6 +1048,7 @@ class EmptyKeyboardService : InputMethodService() {
         return try {
             val newRoot = viewBuilder.createKeyboardView()
             keyboardRoot = newRoot
+            noteKeyboardBuilt()
             setInputView(newRoot)
             ensureKeyboardRootHeight(newRoot)
             true

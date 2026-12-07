@@ -253,9 +253,10 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
         }
         // Высота рядов считается заранее: сумма ограничивается долей экрана,
         // иначе клавиатура занимает весь экран, а нижние ряды уходят за его
-        // верхний край.
+        // верхний край. Из бюджета вычитается верхняя часть страницы
+        // (подсказки и панель), иначе окно целиком выходит за бюджет (BK-65).
         val heights = visibleRows.map { themedRowHeightPx(it.height) }
-        val fitted = fitRowsToScreen(heights)
+        val fitted = fitRowsToScreen(heights, keyboardRowBudgetPx(root))
         visibleRows.forEachIndexed { index, row ->
             val specs = withGlobeKey(
                 row.keys
@@ -265,6 +266,39 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
             val spacing = if (index < visibleRows.lastIndex) row.rowSpacing else 0f
             addModelRow(root, fitted[index], specs, row.widthScale, spacing)
         }
+    }
+
+    /**
+     * Сколько пикселей остаётся рядам клавиш в пределах бюджета клавиатуры.
+     *
+     * Бюджет — вся клавиатура, а не одни ряды: подсказки и верхняя панель
+     * тоже занимают место. Их высота измеряется по уже добавленным в страницу
+     * элементам, поэтому спрятанная панель не отнимает место у рядов.
+     */
+    private fun keyboardRowBudgetPx(pageRoot: LinearLayout): Int {
+        val total = service.keyboardHeightBudgetPx()
+        if (total <= 0) return 0
+        return (total - pageChromeHeightPx(pageRoot)).coerceAtLeast(1)
+    }
+
+    /** Высота подсказок и панели страницы: всё, кроме рядов клавиш. */
+    private fun pageChromeHeightPx(pageRoot: LinearLayout): Int {
+        val width = try {
+            service.resources.displayMetrics.widthPixels
+        } catch (_: Throwable) {
+            0
+        }
+        if (width <= 0 || pageRoot.childCount == 0) return 0
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        var sum = 0
+        for (index in 0 until pageRoot.childCount) {
+            val child = pageRoot.getChildAt(index)
+            if (child.visibility == View.GONE) continue
+            child.measure(widthSpec, heightSpec)
+            sum += child.measuredHeight
+        }
+        return sum
     }
 
     /**
@@ -366,26 +400,23 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
     }
 
     /**
-     * Сумма высот рядов не больше отведённой доли экрана.
+     * Сумма высот рядов не больше отведённого места.
      *
      * Если ряды не помещаются, они уменьшаются пропорционально: клавиатура
      * остаётся в своём месте, а не занимает весь экран.
      */
-    private fun fitRowsToScreen(heights: List<Int>): List<Int> {
-        val budget = service.keyboardHeightBudgetPx()
-        val total = heights.sum()
-        if (budget <= 0 || total <= budget || total <= 0) return heights
-        val scale = budget.toFloat() / total
-        Diag.d(
-            "LAYOUT",
-            "rows do not fit",
-            "total" to total,
-            "budget" to budget,
-            "scale" to scale
-        )
-        return heights.map {
-            (it * scale).toInt().coerceAtLeast(service.dp(MIN_ROW_HEIGHT_DP))
+    private fun fitRowsToScreen(heights: List<Int>, budget: Int): List<Int> {
+        val fitted = KeyboardRowFit.fit(heights, budget, service.dp(MIN_ROW_HEIGHT_DP))
+        if (fitted != heights) {
+            Diag.d(
+                "LAYOUT",
+                "rows do not fit",
+                "total" to heights.sum(),
+                "budget" to budget,
+                "scale" to KeyboardRowFit.scale(heights, budget)
+            )
         }
+        return fitted
     }
 
     private fun addSuggestionRow(root: LinearLayout): SuggestionRowParts {
