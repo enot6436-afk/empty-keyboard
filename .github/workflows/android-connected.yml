@@ -16,6 +16,7 @@ on:
       - 'app/src/main/java/com/example/emptykeyboard/ReplySettings.kt'
       - 'app/src/main/java/com/example/emptykeyboard/SensitiveInput.kt'
       - 'app/src/main/java/com/example/emptykeyboard/SwipeType.kt'
+      - 'app/src/main/java/com/example/emptykeyboard/VoiceInput.kt'
       - 'app/src/androidTest/**'
       - 'app/src/debug/**'
       - '.github/workflows/android-connected.yml'

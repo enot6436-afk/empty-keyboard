@@ -85,7 +85,8 @@ JVM-тесты: `app/src/test/java/com/example/emptykeyboard` и подпаке�
 
 Инструментальные тесты (с P5): `app/src/androidTest/java/...` —
 `ImeLifecycleTest`, `ClipboardPrivacyTest`, `PasswordPrivacyTest`,
-`ReplyKeyFieldTest`, `SwipeTypingTest` и база `ImeTestBase`.
+`ReplyKeyFieldTest`, `SwipeTypingTest`, `SensitivePanelsTest`,
+`SwipeMultitouchTest`, `VoiceDisclosureTest` и база `ImeTestBase`.
 
 ## Macrobenchmark (P7)
 
