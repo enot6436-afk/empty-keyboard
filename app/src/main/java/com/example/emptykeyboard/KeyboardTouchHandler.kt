@@ -42,6 +42,17 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
     private val activePointers = HashMap<Int, PointerState>()
     private val activeSuggestionPointers = HashMap<Int, SuggestionPointerState>()
 
+    /**
+     * Физически нажатые указатели.
+     *
+     * Корень клавиатуры включает разделение MotionEvent между кнопками,
+     * поэтому второй палец приходит отдельным ACTION_DOWN со своим pointerId,
+     * а не ACTION_POINTER_DOWN. Набор помнит все пальцы до поднятия каждого:
+     * свайп разрешён только при одном нажатом указателе, даже если первый
+     * палец уже отменён и убран из [activePointers].
+     */
+    private val downPointerIds = HashSet<Int>(8)
+
     /** Счётчики отладки касаний: пишутся через Diag.d("KB"), когда включён переключатель. */
     private var downCount = 0
     private var commitCount = 0
@@ -96,6 +107,14 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                 val pointerId = event.getPointerId(index)
                 // Точка отсчёта «Отладки синхронности»: само касание.
                 syncDebug.beginPress()
+                trackDownPointers(event)
+                // Второй палец делает свайп неоднозначным: отменяем активный
+                // свайп-кандидат и вводим начатые буквы как обычные тапы.
+                if (downPointerIds.size > 1) {
+                    cancelSwipePointersForMultitouch()
+                }
+                // Свайп начинается только при одном нажатом пальце.
+                val allowSwipeStart = downPointerIds.size == 1
                 // Никаких фильтров: любое нажатие доходит до клавиши и логируется.
                 dropStalePointer(pointerId)
                 val raw = pointerRaw(root, event, index)
@@ -105,7 +124,7 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
                 val entry = findKeyEntryAt(raw[0], raw[1])
                 if (entry != null) {
                     logDown(entry, pointerId)
-                    pressPointer(pointerId, entry, raw[0], raw[1])
+                    pressPointer(pointerId, entry, raw[0], raw[1], allowSwipeStart)
                     return true
                 }
                 val suggestion = findSuggestionButtonAt(raw[0], raw[1])
@@ -138,6 +157,9 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val index = event.actionIndex
                 val pointerId = event.getPointerId(index)
+                // Палец поднят: свайп снова разрешён, только когда не осталось
+                // ни одного нажатого указателя в следующем ACTION_DOWN.
+                downPointerIds.remove(pointerId)
                 val suggestionState = activeSuggestionPointers.remove(pointerId)
                 if (suggestionState != null) {
                     val raw = pointerRaw(root, event, index)
@@ -222,8 +244,16 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
         }
     }
 
-    private fun pressPointer(pointerId: Int, entry: KeyEntry, rawX: Float, rawY: Float) {
+    private fun pressPointer(
+        pointerId: Int,
+        entry: KeyEntry,
+        rawX: Float,
+        rawY: Float,
+        allowSwipeStart: Boolean
+    ) {
         val spec = entry.spec
+        // Считаем только другие пальцы: текущий ещё не добавлен в карту.
+        val otherActivePointers = activePointers.size
         val state = obtainPointerState(pointerId, entry, rawX, rawY)
         activePointers[pointerId] = state
 
@@ -242,8 +272,14 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
         }
 
         // Свайп-ввод: буква не вводится сразу, ввод решится по отпусканию.
-        if (spec.type == KeyRole.LETTER && service.swipeTypingEnabled &&
-            !service.suggestionsBlocked()
+        if (allowSwipeStart &&
+            !service.suggestionsBlocked() &&
+            SwipeTouchPolicy.canStartSwipe(
+                swipeTypingEnabled = service.swipeTypingEnabled,
+                isLetterKey = spec.type == KeyRole.LETTER,
+                suggestionsBlocked = service.suggestionsBlocked(),
+                otherActivePointers = otherActivePointers
+            )
         ) {
             try {
                 service.gestures.startLetterGesture(state, rawX, rawY)
@@ -633,7 +669,44 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
         return pointerStatesView
     }
 
+    /**
+     * Запоминает все указатели текущего события: при разделении MotionEvent
+     * их по одному, при обычном событии — сразу весь набор.
+     */
+    private fun trackDownPointers(event: MotionEvent) {
+        for (index in 0 until event.pointerCount) {
+            downPointerIds.add(event.getPointerId(index))
+        }
+    }
+
+    private fun activeSwipePointerCount(): Int {
+        var count = 0
+        for (state in activePointers.values) {
+            if (state.swipeGesture) count++
+        }
+        return count
+    }
+
+    /**
+     * Второй палец отменил свайп: вводим начатые буквы и очищаем путь.
+     *
+     * Отмена не должна оставлять долгое нажатие, попап или след свайпа.
+     * Буквы, которые уже ждали отпускания, попадают в поле как обычные тапы.
+     */
+    private fun cancelSwipePointersForMultitouch() {
+        pointerSnapshot.clear()
+        pointerSnapshot.addAll(activePointers.values)
+        for (state in pointerSnapshot) {
+            if (!state.swipeGesture) continue
+            activePointers.remove(state.pointerId)
+            service.gestures.cancelSwipeGestureAsTap(state)
+            recyclePointerState(state)
+        }
+        pointerSnapshot.clear()
+    }
+
     fun cancelAllPointers() {
+        downPointerIds.clear()
         pointerSnapshot.clear()
         pointerSnapshot.addAll(activePointers.values)
         activePointers.clear()
@@ -761,10 +834,15 @@ internal class KeyboardTouchHandler(private val service: EmptyKeyboardService) {
             val pointerId = event.getPointerId(index)
             // Точка отсчёта «Отладки синхронности»: само касание.
             syncDebug.beginPress()
+            trackDownPointers(event)
+            if (downPointerIds.size > 1) {
+                cancelSwipePointersForMultitouch()
+            }
+            val allowSwipeStart = downPointerIds.size == 1
             dropStalePointer(pointerId)
             val raw = pointerRaw(root, event, index) ?: return false
             logDown(entry, pointerId)
-            pressPointer(pointerId, entry, raw[0], raw[1])
+            pressPointer(pointerId, entry, raw[0], raw[1], allowSwipeStart)
             true
         } catch (t: Throwable) {
             Diag.e("KB", "miss_touch_log_failed", t)

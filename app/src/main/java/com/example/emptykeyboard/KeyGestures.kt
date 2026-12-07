@@ -439,6 +439,30 @@ internal class KeyGestures(private val service: EmptyKeyboardService) {
     }
 
     /**
+     * Отмена свайп-жеста: буква вводится как обычное нажатие.
+     *
+     * Используется при мультитаче: второй палец делает жест неоднозначным,
+     * поэтому начатая буква должна попасть в поле сразу, а свайп — исчезнуть.
+     */
+    fun cancelSwipeGestureAsTap(state: PointerState) {
+        if (!state.swipeGesture) return
+        cancelPointerLongPress(state)
+        commitPendingLetter(state)
+        state.swipeGesture = false
+        state.popupGestureActive = false
+        service.swipeEngine.cancelGesture()
+        clearSwipeTrailNow()
+        service.keyPopup.dismissPopupWindow()
+        service.touchHandler.resetButtonVisual(state.entry)
+    }
+
+    /** Стереть след свайпа сразу, без задержки удержания. */
+    private fun clearSwipeTrailNow() {
+        service.uiHandler.removeCallbacks(clearTrailRunnable)
+        service.swipeEngine.clearTrail()
+    }
+
+    /**
      * След пальца держится после отпускания совсем недолго: линия исчезает,
      * когда результат уже в поле.
      */
