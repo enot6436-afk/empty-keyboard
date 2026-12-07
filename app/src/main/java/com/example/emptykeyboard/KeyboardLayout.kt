@@ -132,13 +132,13 @@ object KeyboardLayoutDefaults {
                 letter("ru_э", "э", longPress = "~")
             ),
             row(
-                action("ru_shift", "⇧", KeyActions.SHIFT, 1.5f, 24f),
+                action("ru_shift", "⇧", KeyActions.SHIFT, 1f, 24f),
                 letter("ru_я", "я", longPress = "*"), letter("ru_ч", "ч", longPress = "\""),
                 letter("ru_с", "с", longPress = "'"), letter("ru_м", "м", longPress = ":"),
                 letter("ru_и", "и", longPress = ";"), letter("ru_т", "т", longPress = "!"),
                 letter("ru_ь", "ь", longPress = "ъ"), letter("ru_б", "б", longPress = "?"),
                 letter("ru_ю", "ю", longPress = "-"),
-                action("ru_backspace", "⌫", KeyActions.BACKSPACE, 1.5f, 24f)
+                action("ru_backspace", "⌫", KeyActions.BACKSPACE, 1f, 24f)
             ),
             row(
                 action("ru_page1", "?123", KeyActions.PAGE_SYMBOLS1, 1.3f, 14f),
@@ -169,7 +169,7 @@ object KeyboardLayoutDefaults {
                 letter("en_g", "g", longPress = "&"), letter("en_h", "h", longPress = "-"),
                 letter("en_j", "j", longPress = "+"), letter("en_k", "k", longPress = "("),
                 letter("en_l", "l", longPress = ")")
-            ),
+            ).apply { widthScale = 0.9f },
             row(
                 action("en_shift", "⇧", KeyActions.SHIFT, 1.5f, 24f),
                 letter("en_z", "z", longPress = "*"), letter("en_x", "x", longPress = "\""),
