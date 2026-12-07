@@ -548,6 +548,11 @@ class EmptyKeyboardService : InputMethodService() {
         // журналы), уходит после него — см. deferredStart ниже.
         refreshRuntimeSettings()
         applyInputContext(editorInfo)
+        // Чувствительное поле: панель/чипы буфера не должны оставаться с
+        // прошлого обычного поля. Историю не трогаем — только UI.
+        if (isSensitiveInput()) {
+            clipboardPanel.closeAll()
+        }
         // Действие Enter из поля: лог и иконка клавиши обновляются до
         // оформления, чтобы иконка встала при первом же показе.
         inputActions.updateEnterState(editorInfo)

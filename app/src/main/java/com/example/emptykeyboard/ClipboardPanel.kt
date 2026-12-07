@@ -536,9 +536,16 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         updateRows()
     }
 
-    /** Клавиатура показана заново: невставленный клип возвращается на место. */
+    /**
+     * Клавиатура показана заново: невставленный клип возвращается на место.
+     * В чувствительном поле панель закрывается, а история/чипы не показываются.
+     */
     fun onInputViewStarted() {
         if (service.destroyed) return
+        if (service.isSensitiveInput()) {
+            closeAll()
+            return
+        }
         updateRows()
     }
 
