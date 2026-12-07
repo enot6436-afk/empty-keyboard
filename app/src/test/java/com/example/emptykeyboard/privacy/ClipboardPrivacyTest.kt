@@ -1,8 +1,13 @@
 package com.example.emptykeyboard.privacy
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.Context
 import com.example.emptykeyboard.ClipboardHistory
 import com.example.emptykeyboard.SourceScan
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,16 +34,7 @@ class ClipboardPrivacyTest {
     }
 
     @Test
-    fun sensitiveClipIsDetectedBeforeTextIsRead() {
-        val body = SourceScan.functionBody("ClipboardHistory.kt", "readClip")
-            ?: error("нет readClip")
-        val sensitive = body.indexOf("isSensitiveClip(clip)")
-        val item = body.indexOf("clip.getItemAt(0)")
-        val text = body.indexOf("coerceToText(")
-        assertTrue("пометка sensitive должна проверяться", sensitive >= 0)
-        assertTrue("элемент читается только после проверки пометки", item > sensitive)
-        assertTrue("текст читается только после проверки пометки", text > sensitive)
-
+    fun sensitiveClipIsDetectedBySystemMark() {
         val check = SourceScan.functionBody("ClipboardHistory.kt", "isSensitiveClip")
             ?: error("нет isSensitiveClip")
         assertTrue(
@@ -46,6 +42,84 @@ class ClipboardPrivacyTest {
             check.contains("EXTRA_IS_SENSITIVE")
         )
         assertTrue(check.contains("getBoolean("))
+    }
+
+    @Test
+    fun sensitiveClipIsReadOnlyThroughGuardedHelper() {
+        val read = SourceScan.functionBody("ClipboardHistory.kt", "readClip")
+            ?: error("нет readClip")
+        assertTrue(
+            "readClip должен передавать пометку sensitive в защищённое чтение",
+            read.contains("isSensitiveClip(clip)")
+        )
+        assertTrue(
+            "sensitive-клип должен отсекаться до getItemAt/coerceToText",
+            read.contains("readClipTextIfAllowed(")
+        )
+
+        val guarded = SourceScan.functionBody("ClipboardHistory.kt", "readClipTextIfAllowed")
+            ?: error("нет readClipTextIfAllowed")
+        val sensitive = guarded.indexOf("if (sensitive) return null")
+        val item = guarded.indexOf("clip.getItemAt(0)")
+        val text = guarded.indexOf("coerceToText(")
+        assertTrue("sensitive должен отсекаться до getItemAt", sensitive >= 0 && item > sensitive)
+        assertTrue("sensitive должен отсекаться до coerceToText", sensitive >= 0 && text > sensitive)
+    }
+
+    @Test
+    fun currentTextIsNotReadInPasswordFieldBySourceGate() {
+        val body = SourceScan.functionBody("ClipboardHistory.kt", "currentText")
+            ?: error("нет currentText")
+        val gate = body.indexOf("isPasswordField()")
+        val read = body.indexOf("readClipText()")
+        assertTrue("currentText должен спрашивать парольный гейт", gate >= 0)
+        assertTrue("currentText не должен читать клип до гейта", read > gate)
+    }
+
+    @Test
+    fun sensitiveClipIsNotMaterialised() {
+        val item = CountingItem("secret")
+        val clip = CountingClip(listOf(item))
+
+        val text = ClipboardHistory.readClipTextIfAllowed(clip, sensitive = true) { candidate ->
+            (candidate as CountingItem).coerceToText(null)
+        }
+
+        assertNull("sensitive-клип не должен давать текст", text)
+        assertEquals("getItemAt не должен вызываться", 0, clip.getItemAtCalls)
+        assertEquals("coerceToText не должен вызываться", 0, item.coerceCalls)
+    }
+
+    @Test
+    fun normalClipIsStillReadByGuardedHelper() {
+        val item = CountingItem("hello")
+        val clip = CountingClip(listOf(item))
+
+        val text = ClipboardHistory.readClipTextIfAllowed(clip, sensitive = false) { candidate ->
+            (candidate as CountingItem).coerceToText(null)
+        }
+
+        assertEquals("hello", text)
+        assertEquals(1, clip.getItemAtCalls)
+        assertEquals(1, item.coerceCalls)
+    }
+
+    @Test
+    fun currentTextIsNotReadInPasswordField() {
+        var reads = 0
+        val text = ClipboardHistory.currentTextIfAllowed(passwordField = true) {
+            reads++
+            "secret"
+        }
+
+        assertNull("в парольном поле currentText должен вернуть null", text)
+        assertEquals("чтение клипа не должно запускаться", 0, reads)
+    }
+
+    @Test
+    fun currentTextStillReadsNormalField() {
+        val text = ClipboardHistory.currentTextIfAllowed(passwordField = false) { "hello" }
+        assertEquals("hello", text)
     }
 
     @Test
@@ -135,5 +209,36 @@ class ClipboardPrivacyTest {
         assertTrue("$function: нет гейта пароль-менеджера", manager > password)
         assertTrue("$function: клип читается до проверок", read > manager)
         assertTrue("$function: пометка sensitive проверяется после чтения", sensitive > read)
+    }
+
+    /** Клип с подсчётом чтения элемента: sensitive не должен его касаться. */
+    private class CountingClip(
+        private val items: List<ClipData.Item>
+    ) : ClipData(null as ClipDescription?, null as ClipData.Item?) {
+        var getItemAtCalls = 0
+
+        override fun getDescription(): ClipDescription = FakeDescription()
+
+        override fun getItemCount(): Int = items.size
+
+        override fun getItemAt(index: Int): ClipData.Item {
+            getItemAtCalls++
+            return items[index]
+        }
+    }
+
+    private class FakeDescription :
+        ClipDescription("text", arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN)) {
+        override fun hasMimeType(mimeType: String?): Boolean =
+            mimeType == ClipDescription.MIMETYPE_TEXT_PLAIN
+    }
+
+    private class CountingItem(private val value: String) : ClipData.Item(value) {
+        var coerceCalls = 0
+
+        override fun coerceToText(context: Context?): CharSequence {
+            coerceCalls++
+            return value
+        }
     }
 }

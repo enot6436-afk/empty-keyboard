@@ -92,6 +92,51 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             val digits = trimmed.count { it.isDigit() }
             return digits in 13..19 || digits in 4..8
         }
+
+        /**
+         * Текущий текст буфера, если поле не парольное. Отдельная функция
+         * нужна, чтобы гейт проверялся тестом без Android-сервиса.
+         */
+        internal fun currentTextIfAllowed(passwordField: Boolean, read: () -> String?): String? {
+            if (passwordField) return null
+            return read()
+        }
+
+        /**
+         * Текст клипа, прошедший проверку sensitive. При `sensitive = true`
+         * выходит до [ClipData.getItemAt] и `coerceToText`: содержимое клипа
+         * не материализуется. Вынесено в companion, чтобы JVM-тест подал
+         * ClipData с подсчётом вызовов.
+         */
+        internal fun readClipTextIfAllowed(
+            clip: ClipData,
+            sensitive: Boolean,
+            coerceToText: (ClipData.Item) -> CharSequence?
+        ): String? {
+            if (sensitive) return null
+            if (clip.itemCount <= 0) return null
+            if (!isTextClip(clip)) return null
+            val item = try {
+                clip.getItemAt(0)
+            } catch (t: Throwable) {
+                Diag.e("KB", "clip item read failed", t)
+                null
+            } ?: return null
+            val text = try {
+                coerceToText(item)?.toString().orEmpty()
+            } catch (t: Throwable) {
+                Diag.e("KB", "clip text read failed", t)
+                ""
+            }
+            return text.trim().takeIf { it.isNotEmpty() }
+        }
+
+        /** Текстовый клип: обычный текст или HTML. */
+        internal fun isTextClip(clip: ClipData): Boolean {
+            val description = clip.description ?: return false
+            return description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
+                description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)
+        }
     }
 
     private val prefs: SharedPreferences =
@@ -169,8 +214,13 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
         pinnedItems + recentItems
     }
 
-    /** Текущий текст системного буфера. */
-    fun currentText(): String? = readClipText()
+    /**
+     * Текущий текст системного буфера. В парольном поле не читается:
+     * содержимое буфера не должно участвовать в операции над паролем.
+     */
+    fun currentText(): String? {
+        return currentTextIfAllowed(isPasswordField()) { readClipText() }
+    }
 
     /** Закрепить элемент: он переезжает из истории в закреплённые. */
     fun pin(text: String) {
@@ -350,24 +400,11 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
             Diag.e("KB", "primary clip read failed", t)
             null
         } ?: return null
-        if (clip.itemCount <= 0) return null
-        if (!isTextClip(clip)) return null
         val sensitive = isSensitiveClip(clip)
-        val timestampAt = clipTimestampAt(clip)
-        val item = try {
-            clip.getItemAt(0)
-        } catch (t: Throwable) {
-            Diag.e("KB", "clip item read failed", t)
-            null
+        val trimmed = readClipTextIfAllowed(clip, sensitive) { item ->
+            item.coerceToText(service)
         } ?: return null
-        val text = try {
-            item.coerceToText(service).toString()
-        } catch (t: Throwable) {
-            Diag.e("KB", "clip text read failed", t)
-            ""
-        }
-        val trimmed = text.trim().takeIf { it.isNotEmpty() } ?: return null
-        return ClipRead(trimmed, sensitive, timestampAt)
+        return ClipRead(trimmed, sensitive, clipTimestampAt(clip))
     }
 
     /** Момент копирования от системы: Android 13 и новее, иначе -1. */
@@ -395,12 +432,6 @@ internal class ClipboardHistory(private val service: EmptyKeyboardService) {
     }
 
     private fun readClipText(): String? = readClip()?.text
-
-    private fun isTextClip(clip: ClipData): Boolean {
-        val description = clip.description ?: return false
-        return description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
-            description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)
-    }
 
     private fun clipboardManager(): ClipboardManager? = try {
         service.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
