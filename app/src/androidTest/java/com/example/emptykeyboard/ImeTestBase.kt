@@ -61,19 +61,75 @@ abstract class ImeTestBase {
     }
 
     protected fun openField(desc: String) {
-        val field = waitForField(desc)
-        field.click()
+        val field = device.wait(Until.findObject(By.pkg(pkg).desc(desc)), 5000)
+        if (field != null) {
+            field.click()
+        } else {
+            // Поле может быть закрыто окном IME (например, после поворота на
+            // низком ландшафтном экране): UiDevice его уже не находит, а
+            // UiAutomation узел видит. Фокусируем через accessibility-действие.
+            val node = waitForFieldNode(desc)
+            if (!node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                throw AssertionError("Field not clickable: $desc; windows=${dumpWindowInfo()}")
+            }
+        }
         SystemClock.sleep(600)
         waitForKeyboard()
     }
 
-    protected fun waitForField(desc: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.pkg(pkg).desc(desc)), 5000)
-        assertTrue("Field not found: $desc", obj != null)
+    protected fun waitForField(desc: String, timeoutMs: Long = 5000): UiObject2 {
+        val obj = device.wait(Until.findObject(By.pkg(pkg).desc(desc)), timeoutMs)
+        assertTrue("Field not found: $desc; windows=${dumpWindowInfo()}", obj != null)
         return obj!!
     }
 
-    protected fun fieldText(desc: String): String = waitForField(desc).text ?: ""
+    /**
+     * Ждёт узел поля через UiAutomation. Нужен, когда окно IME закрывает поле
+     * и UiDevice перестаёт его находить, хотя узел остаётся в дереве.
+     */
+    protected fun waitForFieldNode(desc: String, timeoutMs: Long = 5000): AccessibilityNodeInfo {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val node = findNode {
+                it.contentDescription?.toString() == desc &&
+                    it.className?.toString() == "android.widget.EditText"
+            }
+            if (node != null) return node
+            SystemClock.sleep(150)
+        }
+        throw AssertionError("Field node not found: $desc; windows=${dumpWindowInfo()}")
+    }
+
+    /**
+     * Читает текст поля через UiAutomation.
+     *
+     * На низком ландшафтном экране IME может закрыть всё окно активности:
+     * EditText остаётся в дереве доступности с текстом, но
+     * UiDevice.findObject его уже не возвращает. Чтение через сырой узел
+     * сохраняет проверку текста, а не ослабляет её.
+     */
+    protected fun fieldText(desc: String, timeoutMs: Long = 5000): String {
+        val node = waitForFieldNode(desc, timeoutMs)
+        return node.text?.toString() ?: ""
+    }
+
+    /**
+     * Ждёт именно активное окно нашего пакета, а не просто наличие узла.
+     */
+    protected fun waitForActiveWindow(timeoutMs: Long = 8000) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val active = try {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.windows
+                    .firstOrNull { it.isActive && it.root?.packageName == pkg }
+            } catch (_: Throwable) {
+                null
+            }
+            if (active != null) return
+            SystemClock.sleep(200)
+        }
+        throw AssertionError("Active window of $pkg not found; windows=${dumpWindowInfo()}")
+    }
 
     protected fun clearField(desc: String) {
         openField(desc)
@@ -166,7 +222,11 @@ abstract class ImeTestBase {
         return findNode { n ->
             n.className?.toString() == "android.widget.Button" &&
                 (n.text?.toString()?.length == 1) &&
-                (n.text?.toString()?.first()?.isLetter() == true)
+                (n.text?.toString()?.first()?.isLetter() == true) &&
+                // Строка подсказок — тоже Button с одной буквой, когда
+                // подсказка короткая. У неё ровно 3 слота, у ряда клавиш
+                // заметно больше: так подсказка не подменяет клавишу.
+                (n.parent?.childCount ?: 0) >= 5
         }
     }
 

@@ -58,7 +58,9 @@ class ImeLifecycleTest : ImeTestBase() {
             // Rotation not supported on this device/emulator config; skip assertion.
             return
         }
-        SystemClock.sleep(1000)
+        device.waitForIdle()
+        waitForActiveWindow()
+        SystemClock.sleep(500)
         openField(TestFieldActivity.FIELD_PLAIN)
         assertKeyboardShown()
         val b = tapAnyLetterKey()
@@ -71,7 +73,9 @@ class ImeLifecycleTest : ImeTestBase() {
         )
 
         try { device.setOrientationNatural() } catch (_: Throwable) {}
-        SystemClock.sleep(1000)
+        device.waitForIdle()
+        waitForActiveWindow()
+        SystemClock.sleep(500)
         openField(TestFieldActivity.FIELD_PLAIN)
         assertKeyboardShown()
         val c = tapAnyLetterKey()
