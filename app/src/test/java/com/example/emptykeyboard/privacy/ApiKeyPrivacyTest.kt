@@ -85,18 +85,31 @@ class ApiKeyPrivacyTest {
 
     @Test
     fun keyFieldIsMaskedAndExcludedFromAutofillAndSaving() {
-        val source = SourceScan.source("MainActivity.kt")
+        // Ключ ответа: поле создаётся в createReplyInput(secret = true).
+        val reply = SourceScan.source("MainActivity.kt")
         assertTrue(
             "поле ключа должно быть парольным",
-            source.contains("InputType.TYPE_TEXT_VARIATION_PASSWORD")
+            reply.contains("InputType.TYPE_TEXT_VARIATION_PASSWORD")
         )
         assertTrue(
             "поле ключа не должно попадать в Autofill",
-            source.contains("View.IMPORTANT_FOR_AUTOFILL_NO")
+            reply.contains("View.IMPORTANT_FOR_AUTOFILL_NO")
         )
+        val replyInput = SourceScan.functionBody("MainActivity.kt", "createReplyInput")
+            ?: error("нет createReplyInput в MainActivity.kt")
         assertTrue(
-            "состояние поля не должно сохраняться",
-            source.contains("setSaveEnabled(false)")
+            "состояние поля ключа ответа не должно сохраняться",
+            replyInput.contains("setSaveEnabled(false)")
+        )
+
+        // Ключ генератора обоев: поле keyInput настраивается в onCreate.
+        val generatorOnCreate =
+            SourceScan.functionBody("WallpaperGeneratorActivity.kt", "onCreate")
+                ?: error("нет onCreate в WallpaperGeneratorActivity.kt")
+        assertTrue(
+            "состояние поля ключа генератора не должно сохраняться",
+            Regex("""\bkeyInput\s*\.\s*setSaveEnabled\s*\(\s*false\s*\)""")
+                .containsMatchIn(generatorOnCreate)
         )
     }
 

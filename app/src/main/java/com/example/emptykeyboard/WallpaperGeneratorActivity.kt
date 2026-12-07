@@ -155,6 +155,9 @@ class WallpaperGeneratorActivity : AppCompatActivity() {
         root = findViewById(R.id.generator_root)
         promptInput = findViewById(R.id.generator_prompt)
         keyInput = findViewById(R.id.generator_key)
+        // Ключ не должен попадать в saved instance state: экран может быть
+        // пересоздан, а ключ пользователя — нет.
+        keyInput.setSaveEnabled(false)
         keyHint = findViewById(R.id.generator_key_hint)
         sourceGroup = findViewById(R.id.generator_source)
         warning = findViewById(R.id.generator_warning)
