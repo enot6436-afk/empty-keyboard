@@ -60,11 +60,11 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         /** Фоновая проверка буфера после ввода — не чаще, миллисекунды. */
         const val CLIP_CHECK_THROTTLE_MS = 100L
 
-        /** Высота чипа вставки: как у кнопки подсказки. */
-        private const val CAPSULE_HEIGHT_DP = 44
-
-        /** Сторона миниатюры скриншота в подсказке, dp. */
+        /** Сторона миниатюры скриншота в подсказке (портрет), dp. */
         private const val THUMBNAIL_DP = 28
+
+        /** Сторона миниатюры скриншота в ландшафте, dp. */
+        private const val THUMBNAIL_LANDSCAPE_DP = 16
 
         /** Пауза после `commitContent`: читает ли приложение файл снимка. */
         private const val FALLBACK_PASTE_DELAY_MS = 900L
@@ -209,8 +209,8 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
                 clipToOutline = true
                 contentDescription = service.getString(R.string.screenshot_capsule_label)
                 layoutParams = LinearLayout.LayoutParams(
-                    service.dp(THUMBNAIL_DP),
-                    service.dp(THUMBNAIL_DP)
+                    service.dp(if (service.isLandscapeScreen()) THUMBNAIL_LANDSCAPE_DP else THUMBNAIL_DP),
+                    service.dp(if (service.isLandscapeScreen()) THUMBNAIL_LANDSCAPE_DP else THUMBNAIL_DP)
                 )
             }
             val shotLabel = TextView(service).apply {
@@ -287,7 +287,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         visibility = View.GONE
         layoutParams = LinearLayout.LayoutParams(
             0,
-            service.dp(CAPSULE_HEIGHT_DP),
+            service.dp(KeyboardChrome.capsuleHeightDp(service.isLandscapeScreen())),
             1f
         )
     }
@@ -317,7 +317,8 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         }
         setImageDrawable(icon)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        layoutParams = LinearLayout.LayoutParams(service.dp(18), service.dp(18))
+        val iconDp = if (service.isLandscapeScreen()) 14 else 18
+        layoutParams = LinearLayout.LayoutParams(service.dp(iconDp), service.dp(iconDp))
     }
 
     /** Открывает панель вместо подсказок или закрывает её обратно. */

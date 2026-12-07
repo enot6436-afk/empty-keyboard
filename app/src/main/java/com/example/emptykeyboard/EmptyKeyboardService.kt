@@ -480,15 +480,30 @@ class EmptyKeyboardService : InputMethodService() {
         if (builtScreenWidth <= 0 || builtScreenHeight <= 0) return false
         return builtScreenWidth != screenWidthPx() ||
             builtScreenHeight != screenHeightPx() ||
-            builtOrientation != resources.configuration.orientation
+            builtOrientation != currentOrientation()
     }
 
     /** Запоминает экран, под который собраны высоты рядов текущего вида. */
     private fun noteKeyboardBuilt() {
         builtScreenWidth = screenWidthPx()
         builtScreenHeight = screenHeightPx()
-        builtOrientation = resources.configuration.orientation
+        builtOrientation = currentOrientation()
     }
+
+    /**
+     * Ориентация по фактическим размерам дисплея.
+     *
+     * `configuration.orientation` при повороте обновляется позже размеров:
+     * если собирать клавиатуру по нему, в ландшафте остаются портретные
+     * высоты (BK-69). Размеры дисплея уже верные, поэтому ориентация
+     * выводится из них.
+     */
+    private fun currentOrientation(): Int =
+        if (isLandscapeScreen()) Configuration.ORIENTATION_LANDSCAPE
+        else Configuration.ORIENTATION_PORTRAIT
+
+    /** Экран сейчас в ландшафте: ширина больше высоты. */
+    internal fun isLandscapeScreen(): Boolean = screenWidthPx() > screenHeightPx()
 
     /**
      * Корень клавиатуры в окне метода ввода: ширина во всю окно, высота по
@@ -1008,8 +1023,7 @@ class EmptyKeyboardService : InputMethodService() {
      * иначе — поэтому у модели две отдельные статистики.
      */
     private fun applyOrientation() {
-        val landscape = resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
+        val landscape = isLandscapeScreen()
         if (touchModel.isLandscape() != landscape) {
             touchModel.setLandscape(landscape)
             touchHandler.invalidateGeometry()

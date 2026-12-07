@@ -28,6 +28,9 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         /** Высота ряда панели, dp. */
         const val ROW_HEIGHT_DP = 40
 
+        /** Высота компактного ряда панели/подсказок в ландшафте, dp. */
+        const val LANDSCAPE_ROW_HEIGHT_DP = 22
+
         /** Размер кнопки панели, dp. */
         const val BUTTON_SIZE_DP = 38
 
@@ -58,8 +61,16 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         entries.clear()
         // Состояние панели берётся из настроек: спрятанная панель остаётся
         // спрятанной и после пересборки клавиатуры.
-        collapsed = service.toolbarCollapsed
+        // В ландшафте по умолчанию сворачиваем: рядам не хватает места,
+        // а все кнопки остаются доступны стрелкой в строке подсказок.
+        val landscape = service.isLandscapeScreen()
+        val hasPref = try { service.prefs.contains(PREF_TOOLBAR_COLLAPSED) } catch (_: Throwable) { false }
+        collapsed = if (landscape && !hasPref) true else service.toolbarCollapsed
     }
+
+    /** Высота ряда панели: в ландшафте компактнее, чтобы оставить место рядам. */
+    private fun rowHeightDp(): Int =
+        if (service.isLandscapeScreen()) LANDSCAPE_ROW_HEIGHT_DP else ROW_HEIGHT_DP
 
     /**
      * Строит ряд панели для страницы.
@@ -86,7 +97,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
             setBackgroundColor(Color.TRANSPARENT)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                service.dp(ROW_HEIGHT_DP)
+                service.dp(rowHeightDp())
             )
         }
 
@@ -188,7 +199,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         target.addView(entry.chevron, index)
         entry.chevron.layoutParams = LinearLayout.LayoutParams(
             service.dp(BUTTON_SIZE_DP),
-            service.dp(ROW_HEIGHT_DP)
+            service.dp(rowHeightDp())
         )
     }
 
@@ -213,7 +224,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         setPadding(service.dp(8), 0, service.dp(8), 0)
         layoutParams = LinearLayout.LayoutParams(
             service.dp(BUTTON_SIZE_DP),
-            service.dp(ROW_HEIGHT_DP)
+            service.dp(rowHeightDp())
         )
         background = service.styler.makeSuggestionBackground(false)
         backgroundTintList = null
@@ -239,7 +250,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         setPadding(service.dp(8), 0, service.dp(8), 0)
         layoutParams = LinearLayout.LayoutParams(
             service.dp(BUTTON_SIZE_DP),
-            service.dp(ROW_HEIGHT_DP)
+            service.dp(rowHeightDp())
         )
         background = service.styler.makeSuggestionBackground(false)
         backgroundTintList = null
@@ -266,7 +277,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         setPadding(service.dp(8), 0, service.dp(8), 0)
         layoutParams = LinearLayout.LayoutParams(
             service.dp(BUTTON_SIZE_DP),
-            service.dp(ROW_HEIGHT_DP)
+            service.dp(rowHeightDp())
         )
         background = service.styler.makeSuggestionBackground(false)
         backgroundTintList = null
@@ -298,7 +309,7 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         setPadding(service.dp(8), 0, service.dp(8), 0)
         layoutParams = LinearLayout.LayoutParams(
             service.dp(BUTTON_SIZE_DP),
-            service.dp(ROW_HEIGHT_DP)
+            service.dp(rowHeightDp())
         )
         isClickable = true
         setOnClickListener {

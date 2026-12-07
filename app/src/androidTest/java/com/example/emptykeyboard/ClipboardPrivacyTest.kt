@@ -33,7 +33,22 @@ class ClipboardPrivacyTest : ImeTestBase() {
     }
 
     private fun openClipboardPanel(): Boolean {
-        val node = findNodeByDescContaining("Буфер") ?: findNodeByDescContaining("Clipboard")
+        var node = findNodeByDescContaining("Буфер") ?: findNodeByDescContaining("Clipboard")
+        if (node == null) {
+            // В ландшафте верхняя панель по умолчанию свёрнута (BK-69):
+            // раскрываем её стрелкой и ищем кнопку буфера снова.
+            val chevron = findNodeByDescContaining("Показать панель")
+                ?: findNodeByDescContaining("Show toolbar")
+            if (chevron != null) {
+                val cr = android.graphics.Rect()
+                chevron.getBoundsInScreen(cr)
+                if (!cr.isEmpty) {
+                    device.click(cr.centerX(), cr.centerY())
+                    SystemClock.sleep(400)
+                }
+            }
+            node = findNodeByDescContaining("Буфер") ?: findNodeByDescContaining("Clipboard")
+        }
         if (node == null) return false
         val r = android.graphics.Rect()
         node.getBoundsInScreen(r)

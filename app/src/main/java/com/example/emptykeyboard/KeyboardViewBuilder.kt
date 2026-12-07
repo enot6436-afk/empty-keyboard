@@ -447,6 +447,7 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
                 FrameLayout.LayoutParams.WRAP_CONTENT
             )
         }
+        val suggestionHeightDp = KeyboardChrome.suggestionHeightDp(service.isLandscapeScreen())
         for (index in 0 until 3) {
             val center = index == 1
             val button = Button(service).apply {
@@ -457,7 +458,7 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
                 minWidth = 0
                 minHeight = 0
                 setPadding(service.dp(2), 0, service.dp(2), 0)
-                layoutParams = LinearLayout.LayoutParams(0, service.dp(44), 1f)
+                layoutParams = LinearLayout.LayoutParams(0, service.dp(suggestionHeightDp), 1f)
                 background = service.styler.makeSuggestionBackground(center)
                 backgroundTintList = null
                 // Центральный слот выделен только цветом и подчёркиванием:
@@ -495,7 +496,7 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
             snippetButton,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                service.dp(44),
+                service.dp(suggestionHeightDp),
                 Gravity.CENTER
             )
         )
