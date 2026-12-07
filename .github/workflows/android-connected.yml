@@ -64,8 +64,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p artifacts
-          adb exec-out screencap -p > artifacts/failure.png || true
-          adb logcat -d > artifacts/logcat.txt || true
+          timeout 30 adb wait-for-device || true
+          timeout 30 adb exec-out screencap -p > artifacts/failure.png || true
+          timeout 30 adb logcat -d > artifacts/logcat.txt || true
+          timeout 10 adb devices -l > artifacts/adb-devices.txt || true
 
       - name: Upload diagnostics
         if: failure()
