@@ -27,7 +27,7 @@
 │       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (90 файлов)
 │       │   └── res/              строки, drawable, layout, values
 │       ├── test/                 269 JVM-тестов
-│       └── androidTest/          9 файлов / 11 инструментальных тестов
+│       └── androidTest/          9 файлов / 12 инструментальных тестов
 ├── lm/                           исходные словари и модели (35 МБ, в APK не входят)
 ├── tools/                        python-скрипты сборки словарей и ассетов
 ├── keyboard_backup8/             старая копия проекта (52 МБ) — не трогать

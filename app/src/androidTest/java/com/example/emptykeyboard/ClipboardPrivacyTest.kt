@@ -32,6 +32,34 @@ class ClipboardPrivacyTest : ImeTestBase() {
         assertFalse("Marker must not be pasted into password field, got '$pwdText'", pwdText.contains(marker))
     }
 
+    @Test
+    fun clipboardPanelClosesWhenSwitchingToPasswordField() {
+        val marker = "EKP5CLOSE" + (SystemClock.uptimeMillis() % 100000)
+        setClipboard(marker)
+        launchTestFields()
+
+        // Обычное поле: панель буфера должна открываться.
+        openField(TestFieldActivity.FIELD_PLAIN)
+        clearField(TestFieldActivity.FIELD_PLAIN)
+        assertTrue("Clipboard panel should open in normal field", openClipboardPanel())
+
+        // Переход в парольное поле: открытая панель обязана закрыться,
+        // а содержимое буфера — не попасть в поле.
+        openField(TestFieldActivity.FIELD_PASSWORD)
+        SystemClock.sleep(750)
+        assertFalse(
+            "Clipboard panel must close when switching to password field; windows=${dumpWindowInfo()}",
+            hasClipboardPanelVisible()
+        )
+        val pwdText = fieldText(TestFieldActivity.FIELD_PASSWORD)
+        assertFalse("Marker must not appear in password field, got '$pwdText'", pwdText.contains(marker))
+
+        // Положительный контроль: в обычном поле панель снова открывается,
+        // иначе тест проходил бы и на полностью сломанной панели.
+        openField(TestFieldActivity.FIELD_PLAIN)
+        assertTrue("Clipboard panel should open again in normal field", openClipboardPanel())
+    }
+
     private fun openClipboardPanel(): Boolean {
         var node = findNodeByDescContaining("Буфер") ?: findNodeByDescContaining("Clipboard")
         if (node == null) {
