@@ -6,7 +6,7 @@
 cd /home/void/keyboard
 ./gradlew assembleDebug     # debug APK
 ./gradlew assembleRelease   # release APK (R8, подпись если есть ключ)
-./gradlew testDebugUnitTest # JVM-тесты (236 в 31 наборе)
+./gradlew testDebugUnitTest # JVM-тесты (269 в 38 наборах)
 ```
 
 Артефакты:
@@ -79,9 +79,9 @@ adb shell "run-as com.example.emptykeyboard cat shared_prefs/com.example.emptyke
 ## Тесты
 
 JVM-тесты: `app/src/test/java/com/example/emptykeyboard` и подпакет
-`privacy` — **236 тестов в 31 наборе**, включая `AssetPackTest`,
+`privacy` — **269 тестов в 38 наборах**, включая `AssetPackTest`,
 `LanguageAssetsTest`, `RuntimeSettingsTest`, тесты тем, подсказок,
-приватности и логов. Файлов с `@Test` — 28.
+приватности и логов. Файлов с `@Test` — 35.
 
 Инструментальные тесты (с P5): `app/src/androidTest/java/...` —
 `ImeLifecycleTest`, `ClipboardPrivacyTest`, `PasswordPrivacyTest`,
