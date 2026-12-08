@@ -419,6 +419,10 @@ internal class KeyFx(private val service: EmptyKeyboardService) {
                     // Из координат экрана в координаты вида.
                     getLocationOnScreen(location)
                     dirty.offset(-location[0], -location[1])
+                    // Частичная перерисовка оставлена намеренно: замена
+                    // invalidate() без аргументов перерисовывает всё
+                    // представление и меняет объём работы на кадр.
+                    @Suppress("DEPRECATION")
                     invalidate(dirty)
                 }
                 lastDirty.set(current)

@@ -1454,10 +1454,12 @@ class ThemesTab(
             val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.hideSoftInputFromWindow(input.windowToken, 0)
         }
-        dialog.window?.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
+        // ADJUST_RESIZE deprecated с API 30: замена меняет поведение диалога
+        // при показе клавиатуры, поэтому оставляем проверенный режим.
+        @Suppress("DEPRECATION")
+        val softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        dialog.window?.setSoftInputMode(softInputMode)
         dialog.window?.setDimAmount(0.55f)
         dialog.show()
     }

@@ -1107,5 +1107,8 @@ internal class SyncDebug(private val service: EmptyKeyboardService) : Drawable()
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
     }
 
+    // getOpacity deprecated с API 29, но остаётся частью контракта Drawable;
+    // @Deprecated не ставим, чтобы не расширять deprecated-поверхность класса.
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

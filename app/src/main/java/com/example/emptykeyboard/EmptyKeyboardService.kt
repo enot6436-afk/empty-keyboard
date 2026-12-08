@@ -346,6 +346,9 @@ class EmptyKeyboardService : InputMethodService() {
         // На каждом нажатии — ни getSystemService, ни проверок версий, ни
         // создания объектов: только vib.vibrate(готовый эффект).
         try {
+            // VIBRATOR_SERVICE работает на всех API 24+; VibratorManager (API 31)
+            // не вводим, чтобы не менять проверенный путь вибрации.
+            @Suppress("DEPRECATION")
             val vib = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             if (vib != null && vib.hasVibrator()) {
                 vibrator = vib
