@@ -256,6 +256,9 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
     /** Идёт ли запись сейчас. */
     fun isRecording(): Boolean = recording
 
+    /** Панель записи или предупреждение сейчас на экране. */
+    fun isVisiblePanel(): Boolean = entries.any { it.panel.visibility == View.VISIBLE || it.notice.visibility == View.VISIBLE }
+
     /**
      * Нажатие на кнопку микрофона: начать запись или остановить её.
      */
@@ -522,6 +525,8 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         service.translationPanel.closeAll()
         // Панель ответа и запись несовместимы: ответ закрываем.
         service.replyPanel.closeAll()
+        // Панель эмодзи и запись несовместимы: эмодзи закрываем.
+        service.emojiPanel.closeAll()
         // Кнопка сниппета тоже уступает строку подсказок.
         service.snippetPanel.hide()
         for (entry in entries) {
@@ -539,11 +544,12 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         val clipboardOpen = service.clipboardPanel.isAnyOpen()
         val translationOpen = service.translationPanel.isAnyOpen()
         val replyOpen = service.replyPanel.isAnyOpen()
+        val emojiOpen = service.emojiPanel.isAnyOpen()
         onlineNoticeVisible = false
         for (entry in entries) {
             entry.panel.visibility = View.GONE
             entry.notice.visibility = View.GONE
-            if (!clipboardOpen && !translationOpen && !replyOpen) {
+            if (!clipboardOpen && !translationOpen && !replyOpen && !emojiOpen) {
                 entry.suggestions.visibility = View.VISIBLE
             }
             stopPulse(entry)
@@ -565,6 +571,7 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         service.clipboardPanel.closeAll()
         service.translationPanel.closeAll()
         service.replyPanel.closeAll()
+        service.emojiPanel.closeAll()
         service.snippetPanel.hide()
         for (entry in entries) {
             entry.panel.visibility = View.GONE
@@ -584,9 +591,10 @@ internal class VoiceInput(private val service: EmptyKeyboardService) {
         val clipboardOpen = service.clipboardPanel.isAnyOpen()
         val translationOpen = service.translationPanel.isAnyOpen()
         val replyOpen = service.replyPanel.isAnyOpen()
+        val emojiOpen = service.emojiPanel.isAnyOpen()
         for (entry in entries) {
             entry.notice.visibility = View.GONE
-            if (!clipboardOpen && !translationOpen && !replyOpen) {
+            if (!clipboardOpen && !translationOpen && !replyOpen && !emojiOpen) {
                 entry.suggestions.visibility = View.VISIBLE
             }
         }

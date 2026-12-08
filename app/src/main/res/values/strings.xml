@@ -315,6 +315,9 @@
     <string name="mic_permission_back">Назад</string>
 
     <!-- Перевод -->
+    <string name="emoji_button">Эмодзи</string>
+    <string name="emoji_panel_title">Эмодзи</string>
+    <string name="emoji_password_blocked">В поле пароля эмодзи недоступны</string>
     <string name="translation_button">Перевести текст</string>
     <string name="translation_panel_title">Перевести на язык</string>
     <string name="translation_working">Переводим…</string>

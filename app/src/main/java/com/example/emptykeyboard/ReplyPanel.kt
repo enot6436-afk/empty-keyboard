@@ -173,7 +173,8 @@ internal class ReplyPanel(private val service: EmptyKeyboardService) {
             entry.root.visibility = View.GONE
             if (!service.clipboardPanel.isAnyOpen() &&
                 !service.translationPanel.isAnyOpen() &&
-                !service.voiceInput.isRecording()
+                !service.emojiPanel.isAnyOpen() &&
+                !service.voiceInput.isVisiblePanel()
             ) {
                 entry.suggestions.visibility = View.VISIBLE
             }

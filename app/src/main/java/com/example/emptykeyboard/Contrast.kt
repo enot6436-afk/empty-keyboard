@@ -146,6 +146,14 @@ internal object ThemeSurfaces {
     fun voiceIconOpen(theme: KeyboardTheme) =
         TextSurface("voice-icon-open", theme.accentColor, theme.backgroundColor)
 
+    /** Значок эмодзи на закрытой кнопке. */
+    fun emojiIcon(theme: KeyboardTheme) =
+        TextSurface("emoji-icon", theme.suggestionBarColor, theme.serviceTextColor)
+
+    /** Значок эмодзи на открытой кнопке. */
+    fun emojiIconOpen(theme: KeyboardTheme) =
+        TextSurface("emoji-icon-open", theme.accentColor, theme.backgroundColor)
+
     /** Значок перевода на закрытой кнопке. */
     fun translationIcon(theme: KeyboardTheme) =
         TextSurface("translation-icon", theme.suggestionBarColor, theme.serviceTextColor)

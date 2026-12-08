@@ -672,6 +672,7 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             service.voiceInput.applyTheme()
             service.translationPanel.applyTheme()
             service.replyPanel.applyTheme()
+            service.emojiPanel.applyTheme()
             appliedStyleRevision = service.styleRevision
             appliedStyleRoot = service.keyboardRoot
         } catch (t: Throwable) {
@@ -1213,6 +1214,16 @@ internal class KeyboardStyler(private val service: EmptyKeyboardService) {
             ThemeSurfaces.voiceIconOpen(theme).text
         } else {
             ThemeSurfaces.voiceIcon(theme).text
+        }
+    }
+
+    /** Цвет значка эмодзи: на открытой панели тёмный, на закрытой светлый. */
+    fun emojiIconTint(open: Boolean): Int {
+        val theme = service.keyboardTheme
+        return if (open) {
+            ThemeSurfaces.emojiIconOpen(theme).text
+        } else {
+            ThemeSurfaces.emojiIcon(theme).text
         }
     }
 

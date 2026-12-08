@@ -53,6 +53,7 @@ class EmptyKeyboardService : InputMethodService() {
     internal val translationEngine: TranslationEngine by lazy { TranslationEngine(this) }
     internal val translationPanel: TranslationPanel by lazy { TranslationPanel(this) }
     internal val replyPanel: ReplyPanel by lazy { ReplyPanel(this) }
+    internal val emojiPanel: EmojiPanel by lazy { EmojiPanel(this) }
     internal val keySounds: KeySounds by lazy { KeySounds(this) }
     internal val swipeEngine: SwipeEngine by lazy { SwipeEngine(this) }
     // Как и остальные компоненты — лениво: KeyFx сразу строит View, а View
@@ -555,6 +556,7 @@ class EmptyKeyboardService : InputMethodService() {
         // прошлого обычного поля. Историю не трогаем — только UI.
         if (isSensitiveInput()) {
             clipboardPanel.closeAll()
+            emojiPanel.closeAll()
         }
         // Действие Enter из поля: лог и иконка клавиши обновляются до
         // оформления, чтобы иконка встала при первом же показе.
@@ -608,6 +610,7 @@ class EmptyKeyboardService : InputMethodService() {
                 voiceInput.updateAvailability()
                 translationPanel.updateAvailability()
                 replyPanel.updateAvailability()
+                emojiPanel.updateAvailability()
                 startAnimatedWallpaper()
                 scheduleProfileCheck()
                 logLayoutState("onStartInputView")
@@ -1110,6 +1113,7 @@ class EmptyKeyboardService : InputMethodService() {
         voiceInput.stop()
         translationPanel.closeAll()
         replyPanel.closeAll()
+        emojiPanel.closeAll()
         suggestionEngine.invalidate()
         super.onFinishInputView(finishingInput)
     }
@@ -1122,6 +1126,7 @@ class EmptyKeyboardService : InputMethodService() {
         voiceInput.stop()
         translationPanel.closeAll()
         replyPanel.closeAll()
+        emojiPanel.closeAll()
         super.onWindowHidden()
     }
 
@@ -1140,6 +1145,7 @@ class EmptyKeyboardService : InputMethodService() {
         voiceInput.release()
         translationPanel.reset()
         replyPanel.release()
+        emojiPanel.reset()
         keySounds.release()
         swipeEngine.shutdown()
         resetInteractionState()

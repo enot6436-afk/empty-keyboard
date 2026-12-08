@@ -87,7 +87,7 @@ JVM-тесты: `app/src/test/java/com/example/emptykeyboard` и подпаке�
 `ImeLifecycleTest`, `ClipboardPrivacyTest`, `PasswordPrivacyTest`,
 `ReplyKeyFieldTest`, `SwipeTypingTest`, `SensitivePanelsTest`,
 `SwipeMultitouchTest`, `MultiFieldIsolationTest`, `MainStepsTest`,
-`VoiceDisclosureTest`, `ScreenshotCacheRuntimeTest` и база `ImeTestBase`.
+`VoiceDisclosureTest`, `ScreenshotCacheRuntimeTest`, `EmojiPanelTest` и база `ImeTestBase`.
 
 ## Macrobenchmark (P7)
 

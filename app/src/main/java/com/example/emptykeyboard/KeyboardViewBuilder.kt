@@ -57,6 +57,7 @@ internal class KeyboardViewBuilder(private val service: EmptyKeyboardService) {
         service.voiceInput.reset()
         service.translationPanel.reset()
         service.replyPanel.reset()
+        service.emojiPanel.reset()
         // Клавиши пересобраны: геометрия клавиш протухла, её надо снять
         // заново перед следующим жестом.
         service.touchHandler.invalidateGeometry()

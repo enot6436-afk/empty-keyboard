@@ -24,10 +24,10 @@
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── assets/           словари, n-граммы, нейросеть, темы
-│       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (90 файлов)
+│       │   ├── java/com/example/emptykeyboard/   весь Kotlin-код (95 файлов)
 │       │   └── res/              строки, drawable, layout, values
 │       ├── test/                 269 JVM-тестов
-│       └── androidTest/          12 файлов / 16 инструментальных тестов
+│       └── androidTest/          13 файлов / 18 инструментальных тестов
 ├── lm/                           исходные словари и модели (35 МБ, в APK не входят)
 ├── tools/                        python-скрипты сборки словарей и ассетов
 ├── keyboard_backup8/             старая копия проекта (52 МБ) — не трогать

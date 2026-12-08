@@ -108,7 +108,13 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         service.clipboardButtons.add(clipboard)
         row.addView(clipboard)
 
-        // Пустое место между кнопками: слева буфер, справа остальное.
+        val emoji = createIconButton(
+            R.drawable.ic_emoji,
+            service.getString(R.string.emoji_button)
+        ) { service.styler.emojiIconTint(false) }
+        row.addView(emoji)
+
+        // Пустое место между кнопками: слева буфер/эмодзи, справа остальное.
         row.addView(
             View(service).apply {
                 layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
@@ -134,8 +140,9 @@ internal class KeyboardToolbar(private val service: EmptyKeyboardService) {
         row.addView(reply)
         row.addView(backspace)
 
-        // Панели открываются на месте подсказок: буфер, перевод, голос, ответ.
+        // Панели открываются на месте подсказок: буфер, эмодзи, перевод, голос, ответ.
         service.clipboardPanel.attach(clipboard, container, suggestions)
+        service.emojiPanel.attach(emoji, container, suggestions)
         service.translationPanel.attach(translate, container, suggestions)
         service.voiceInput.attach(mic, container, suggestions)
         service.replyPanel.attach(reply, container, suggestions)

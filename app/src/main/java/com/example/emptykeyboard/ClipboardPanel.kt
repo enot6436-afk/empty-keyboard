@@ -392,6 +392,8 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         service.translationPanel.closeAll()
         // Панель ответа и буфер обмена несовместимы: ответ закрываем.
         service.replyPanel.closeAll()
+        // Панель эмодзи и буфер обмена несовместимы: эмодзи закрываем.
+        service.emojiPanel.closeAll()
         // Кнопка сниппета тоже уступает строку подсказок.
         service.snippetPanel.hide()
         entry.root.visibility = View.VISIBLE
@@ -451,6 +453,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         if (service.voiceInput.isRecording()) return false
         if (service.translationPanel.isAnyOpen()) return false
         if (service.replyPanel.isAnyOpen()) return false
+        if (service.emojiPanel.isAnyOpen()) return false
         return true
     }
 
@@ -464,6 +467,7 @@ internal class ClipboardPanel(private val service: EmptyKeyboardService) {
         if (service.voiceInput.isRecording()) return false
         if (service.translationPanel.isAnyOpen()) return false
         if (service.replyPanel.isAnyOpen()) return false
+        if (service.emojiPanel.isAnyOpen()) return false
         return true
     }
 

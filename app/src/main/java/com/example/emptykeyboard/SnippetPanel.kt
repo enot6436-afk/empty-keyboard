@@ -110,7 +110,8 @@ internal class SnippetPanel(private val service: EmptyKeyboardService) {
             if (service.clipboardPanel.isAnyOpen()) return
             if (service.translationPanel.isAnyOpen()) return
             if (service.replyPanel.isAnyOpen()) return
-            if (service.voiceInput.isRecording()) return
+            if (service.emojiPanel.isAnyOpen()) return
+            if (service.voiceInput.isVisiblePanel()) return
         }
         entry.suggestions.visibility = if (visible) View.VISIBLE else View.GONE
     }

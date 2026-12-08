@@ -877,6 +877,20 @@ internal class InputActions(private val service: EmptyKeyboardService) {
     }
 
     /**
+     * Вставка эмодзи из панели.
+     *
+     * В чувствительном поле вставка запрещена. Пробел не добавляется:
+     * пользователь сам решает, что ставить после эмодзи.
+     */
+    fun insertEmoji(emoji: String) {
+        if (service.isSensitiveInput()) return
+        val ic = service.currentInputConnection ?: return
+        translationUndo = null
+        commitText(ic, emoji)
+        service.suggestionEngine.updateSuggestions()
+    }
+
+    /**
      * Вставка выбранного варианта ответа в текущее поле ввода.
      *
      * Если в поле было выделение, оно заменяется: так ответ встаёт на место

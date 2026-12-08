@@ -266,6 +266,8 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
         service.clipboardPanel.closeAll()
         // Панель ответа и перевод несовместимы: ответ закрываем.
         service.replyPanel.closeAll()
+        // Панель эмодзи и перевод несовместимы: эмодзи закрываем.
+        service.emojiPanel.closeAll()
         // Кнопка сниппета тоже уступает строку подсказок.
         service.snippetPanel.hide()
         mode = Mode.LIST
@@ -283,7 +285,11 @@ internal class TranslationPanel(private val service: EmptyKeyboardService) {
 
     private fun hide(entry: PanelEntry) {
         entry.root.visibility = View.GONE
-        if (!service.clipboardPanel.isAnyOpen()) {
+        if (!service.clipboardPanel.isAnyOpen() &&
+            !service.replyPanel.isAnyOpen() &&
+            !service.emojiPanel.isAnyOpen() &&
+            !service.voiceInput.isVisiblePanel()
+        ) {
             entry.suggestions.visibility = View.VISIBLE
         }
     }
