@@ -50,6 +50,43 @@ class PasswordPrivacyTest : ImeTestBase() {
         assertTrue("Keyboard should still type in normal field after password field, got '$plain'", plain.lowercase().contains(z.lowercase()))
     }
 
+    @Test
+    fun visiblePasswordFieldBlocksClipboard() {
+        val marker = "EKP5VIS" + (SystemClock.uptimeMillis() % 100000)
+        setClipboard(marker)
+        launchTestFields()
+
+        // Положительный контроль: в обычном поле панель буфера открывается.
+        openField(TestFieldActivity.FIELD_PLAIN)
+        clearField(TestFieldActivity.FIELD_PLAIN)
+        assertTrue(
+            "Панель буфера должна открываться в обычном поле",
+            openClipboardPanel()
+        )
+
+        openField(TestFieldActivity.FIELD_VISIBLE_PASSWORD)
+        clearField(TestFieldActivity.FIELD_VISIBLE_PASSWORD)
+        SystemClock.sleep(750)
+        assertKeyboardShown()
+        assertFalse(
+            "Капсула буфера не должна быть видна в visible_password",
+            hasClipboardCapsuleVisible()
+        )
+        assertFalse(
+            "Панель буфера не должна открываться в visible_password",
+            openClipboardPanel()
+        )
+
+        tapAnyLetterKey()
+        tapAnyLetterKey()
+        tapAnyLetterKey()
+        SystemClock.sleep(500)
+        assertFalse(
+            "Маркер не должен попадать в visible_password",
+            fieldText(TestFieldActivity.FIELD_VISIBLE_PASSWORD).contains(marker)
+        )
+    }
+
     private fun hasClipboardCapsuleVisible(): Boolean {
         return findNode { n ->
             val t = n.text?.toString().orEmpty().lowercase()
