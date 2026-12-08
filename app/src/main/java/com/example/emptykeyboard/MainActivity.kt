@@ -857,6 +857,7 @@ class MainActivity : AppCompatActivity() {
                 refreshMainSteps()
             }
         })
+        testInput.setOnFocusChangeListener { _, _ -> refreshMainSteps() }
     }
 
     private fun bindMainTiles() {
@@ -1203,8 +1204,9 @@ class MainActivity : AppCompatActivity() {
         setStepState(R.id.main_step_test_number, R.id.main_step_test_check, tested)
 
         val allDone = enabled && selected && tested
+        val typing = testInput.hasFocus()
         findViewById<View>(R.id.main_steps).visibility =
-            if (allDone) View.GONE else View.VISIBLE
+            if (allDone && !typing) View.GONE else View.VISIBLE
         findViewById<View>(R.id.main_start_done).visibility =
             if (allDone) View.VISIBLE else View.GONE
     }
